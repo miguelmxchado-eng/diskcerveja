@@ -33,6 +33,7 @@ public final class PedidoMapper {
                 p.getStatus(),
                 p.getTotal(),
                 p.getDesconto() != null ? p.getDesconto() : java.math.BigDecimal.ZERO,
+                p.getValorAdicional() != null ? p.getValorAdicional() : java.math.BigDecimal.ZERO,
                 p.getFormaPagamento(),
                 p.getEnderecoEntrega(),
                 p.isEstoqueBaixado(),

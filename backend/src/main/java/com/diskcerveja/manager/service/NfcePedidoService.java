@@ -302,6 +302,9 @@ public class NfcePedidoService {
         if (p.getEntrega() != null && p.getEntrega().getTaxaEntrega() != null) {
             frete = p.getEntrega().getTaxaEntrega();
         }
+        // Emissor ainda não tem campo de "outras despesas"; soma no frete para bater o total pago.
+        BigDecimal adicional = p.getValorAdicional() != null ? p.getValorAdicional() : BigDecimal.ZERO;
+        frete = frete.add(adicional);
         return new EmissorEmitirRequest(
                 String.valueOf(p.getId()),
                 dest,

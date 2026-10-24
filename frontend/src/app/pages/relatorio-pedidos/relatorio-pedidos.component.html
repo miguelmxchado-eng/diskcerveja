@@ -696,6 +696,12 @@
                                   <strong>− R$ {{ p.desconto | number: '1.2-2' }}</strong>
                                 </div>
                               }
+                              @if ((p.valorAdicional ?? 0) > 0) {
+                                <div>
+                                  <span>Adicional</span>
+                                  <strong>+ R$ {{ p.valorAdicional | number: '1.2-2' }}</strong>
+                                </div>
+                              }
                               <div>
                                 <span>Total pago</span>
                                 <strong>R$ {{ p.total | number: '1.2-2' }}</strong>

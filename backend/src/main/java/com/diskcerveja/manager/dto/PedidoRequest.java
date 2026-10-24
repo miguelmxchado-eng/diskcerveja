@@ -20,6 +20,7 @@ public record PedidoRequest(
         String enderecoEntrega,
         BigDecimal taxaEntrega,
         @DecimalMin(value = "0.00", message = "Desconto não pode ser negativo") BigDecimal desconto,
+        @DecimalMin(value = "0.00", message = "Valor adicional não pode ser negativo") BigDecimal valorAdicional,
         String entregadorNome,
         @NotEmpty @Valid List<PedidoItemRequest> itens,
         @Valid List<PedidoPagamentoRequest> pagamentos) {}

@@ -203,6 +203,7 @@ public class PedidoRelatorioService {
                             full.getStatus(),
                             full.getTotal(),
                             nvl(full.getDesconto()),
+                            nvl(full.getValorAdicional()),
                             custo,
                             lucro,
                             full.getFormaPagamento(),

@@ -17,6 +17,7 @@ public record PedidoResponse(
         StatusPedido status,
         BigDecimal total,
         BigDecimal desconto,
+        BigDecimal valorAdicional,
         FormaPagamento formaPagamento,
         String enderecoEntrega,
         boolean estoqueBaixado,

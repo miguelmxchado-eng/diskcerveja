@@ -246,6 +246,7 @@ public class PedidoPublicoService {
                 endereco,
                 taxaEntrega,
                 BigDecimal.ZERO,
+                BigDecimal.ZERO,
                 null,
                 itens,
                 null);

@@ -250,6 +250,13 @@
             <span>Entrega</span>
             <strong>R$ {{ taxaEntregaExibida() | number: '1.2-2' }}</strong>
           </div>
+          <div class="pdv-summary__row">
+            <span>Adicional</span>
+            <button type="button" class="pdv-link" (click)="abrirAdicional()">
+              {{ valorAdicional() > 0 ? 'Alterar' : 'Adicionar' }}
+            </button>
+            <strong>R$ {{ valorAdicional() | number: '1.2-2' }}</strong>
+          </div>
           <div class="pdv-summary__total">
             <span>Total</span>
             <strong>R$ {{ totalPedido() | number: '1.2-2' }}</strong>
@@ -552,6 +559,30 @@
     <div class="pdv-modal__actions">
       <button type="button" class="pdv-btn pdv-btn--ghost" (click)="fecharDesconto()">Cancelar</button>
       <button type="button" class="pdv-btn pdv-btn--gold" (click)="aplicarDesconto()">Aplicar</button>
+    </div>
+  </div>
+}
+
+@if (adicionalAberto()) {
+  <div class="pdv-modal-backdrop" (click)="fecharAdicional()"></div>
+  <div class="pdv-modal" role="dialog" aria-modal="true" aria-labelledby="adicional-titulo">
+    <h3 id="adicional-titulo">Valor adicional</h3>
+    <p class="pdv-modal__hint">Use quando precisar cobrar algo a mais (gelo, sacola, taxa, etc.).</p>
+    <label class="pdv-modal__field">
+      <span>Valor (R$)</span>
+      <input
+        type="number"
+        min="0"
+        step="0.01"
+        [(ngModel)]="adicionalInput"
+        name="adicionalInput"
+        placeholder="0,00"
+      />
+    </label>
+    <div class="pdv-modal__actions">
+      <button type="button" class="pdv-btn pdv-btn--ghost" (click)="zerarAdicional()">Zerar</button>
+      <button type="button" class="pdv-btn pdv-btn--ghost" (click)="fecharAdicional()">Cancelar</button>
+      <button type="button" class="pdv-btn pdv-btn--gold" (click)="aplicarAdicional()">Aplicar</button>
     </div>
   </div>
 }

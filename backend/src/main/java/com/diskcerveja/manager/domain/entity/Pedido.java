@@ -59,6 +59,10 @@ public class Pedido {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal desconto = BigDecimal.ZERO;
 
+    /** Valor extra em R$ (ex.: gelo, sacola), somado ao total. */
+    @Column(name = "valor_adicional", nullable = false, precision = 14, scale = 2)
+    private BigDecimal valorAdicional = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "forma_pagamento", nullable = false, length = 20)
     private FormaPagamento formaPagamento;
@@ -187,6 +191,14 @@ public class Pedido {
 
     public void setDesconto(BigDecimal desconto) {
         this.desconto = desconto != null ? desconto : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getValorAdicional() {
+        return valorAdicional;
+    }
+
+    public void setValorAdicional(BigDecimal valorAdicional) {
+        this.valorAdicional = valorAdicional != null ? valorAdicional : BigDecimal.ZERO;
     }
 
     public FormaPagamento getFormaPagamento() {

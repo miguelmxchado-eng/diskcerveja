@@ -225,6 +225,7 @@ export interface PedidoResponse {
   status: string;
   total: number;
   desconto?: number;
+  valorAdicional?: number;
   formaPagamento: 'PIX' | 'DINHEIRO' | 'CARTAO' | 'MISTO';
   enderecoEntrega?: string;
   estoqueBaixado: boolean;
@@ -280,6 +281,7 @@ export interface PedidoResumoDto {
   status: string;
   total: number;
   desconto?: number | null;
+  valorAdicional?: number | null;
   custo?: number | null;
   lucro?: number | null;
   formaPagamento: string;

@@ -16,6 +16,7 @@ public record PedidoResumoDto(
         StatusPedido status,
         BigDecimal total,
         BigDecimal desconto,
+        BigDecimal valorAdicional,
         BigDecimal custo,
         BigDecimal lucro,
         FormaPagamento formaPagamento,

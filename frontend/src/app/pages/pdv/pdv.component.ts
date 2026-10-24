@@ -150,6 +150,9 @@ export class PdvComponent implements OnInit, OnDestroy {
   descontoModo = signal<'valor' | 'percent'>('valor');
   descontoValor = signal(0);
   descontoInput = 0;
+  adicionalAberto = signal(false);
+  valorAdicional = signal(0);
+  adicionalInput = 0;
 
   clienteNome = '';
   telefone = '';
@@ -192,7 +195,7 @@ export class PdvComponent implements OnInit, OnDestroy {
   readonly totalQuantidade = computed(() => this.carrinho().reduce((acc, l) => acc + l.qtd, 0));
   readonly totalPedido = computed(() => {
     const taxa = this.tipo() === 'ENTREGA' ? Number(this.taxaEntrega() || 0) : 0;
-    return Math.max(0, this.totalItens() - this.desconto() + taxa);
+    return Math.max(0, this.totalItens() - this.desconto() + taxa + this.valorAdicional());
   });
 
   totalPagamentos(): number {
@@ -1004,6 +1007,7 @@ export class PdvComponent implements OnInit, OnDestroy {
     this.carrinho.set([]);
     this.ultimoScan.set(null);
     this.descontoValor.set(0);
+    this.valorAdicional.set(0);
     this.observacao = '';
     this.limparCliente();
     this.cpfNaNota = '';
@@ -1012,7 +1016,8 @@ export class PdvComponent implements OnInit, OnDestroy {
     this.taxaEntrega.set(0);
     this.clienteAberto.set(false);
     this.pagamentoDividido.set(false);
-    this.zerarDivisaoPagamento();  }
+    this.zerarDivisaoPagamento();
+  }
 
   /** Total exibido no botão confirmar (carrinho ou pedido pendente). */
   totalConfirmacaoExibido(): number {
@@ -1040,6 +1045,26 @@ export class PdvComponent implements OnInit, OnDestroy {
     valor = Math.min(sub, Math.max(0, valor));
     this.descontoValor.set(Math.round(valor * 100) / 100);
     this.descontoAberto.set(false);
+  }
+
+  abrirAdicional(): void {
+    this.adicionalInput = this.valorAdicional();
+    this.adicionalAberto.set(true);
+  }
+
+  fecharAdicional(): void {
+    this.adicionalAberto.set(false);
+  }
+
+  zerarAdicional(): void {
+    this.valorAdicional.set(0);
+    this.adicionalAberto.set(false);
+  }
+
+  aplicarAdicional(): void {
+    const valor = Math.max(0, Number(this.adicionalInput) || 0);
+    this.valorAdicional.set(Math.round(valor * 100) / 100);
+    this.adicionalAberto.set(false);
   }
 
   acaoConfirmar(): void {
@@ -1092,6 +1117,7 @@ export class PdvComponent implements OnInit, OnDestroy {
     }
     const totalAtual = this.totalPedido();
     const descontoAtual = this.desconto();
+    const adicionalAtual = this.valorAdicional();
     const pagamentos = this.pagamentoDividido()
       ? [
           this.valorPix > 0
@@ -1120,6 +1146,7 @@ export class PdvComponent implements OnInit, OnDestroy {
       enderecoEntrega: this.tipo() === 'ENTREGA' ? this.enderecoEntrega : null,
       taxaEntrega: this.tipo() === 'ENTREGA' ? Number(this.taxaEntrega() || 0) : 0,
       desconto: descontoAtual,
+      valorAdicional: adicionalAtual,
       entregadorNome: this.entregadorNome || null,
       itens: this.carrinho().map((l) =>
         l.isCombo

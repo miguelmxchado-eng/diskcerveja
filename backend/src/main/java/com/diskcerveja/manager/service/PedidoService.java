@@ -119,8 +119,10 @@ public class PedidoService {
         }
         BigDecimal subtotal = calcularTotalItens(p);
         BigDecimal desconto = normalizarDesconto(dto.desconto(), subtotal);
+        BigDecimal adicional = normalizarValorAdicional(dto.valorAdicional());
         p.setDesconto(desconto);
-        p.setTotal(subtotal.subtract(desconto).add(taxa));
+        p.setValorAdicional(adicional);
+        p.setTotal(subtotal.subtract(desconto).add(taxa).add(adicional));
         aplicarPagamentos(p, dto.formaPagamento(), dto.pagamentos());
         Pedido salvo = pedidoRepository.save(p);
         if (dto.tipo() == TipoPedido.ENTREGA) {
@@ -281,7 +283,9 @@ public class PedidoService {
                     n.setStatus(StatusEntrega.PENDENTE);
                     BigDecimal subtotal = calcularTotalItens(p);
                     BigDecimal desc = p.getDesconto() != null ? p.getDesconto() : BigDecimal.ZERO;
-                    BigDecimal taxa = p.getTotal().subtract(subtotal.subtract(desc));
+                    BigDecimal adicional =
+                            p.getValorAdicional() != null ? p.getValorAdicional() : BigDecimal.ZERO;
+                    BigDecimal taxa = p.getTotal().subtract(subtotal.subtract(desc).add(adicional));
                     if (taxa.compareTo(BigDecimal.ZERO) < 0) {
                         taxa = BigDecimal.ZERO;
                     }
@@ -533,5 +537,13 @@ public class PedidoService {
             throw new IllegalArgumentException("Desconto não pode ser maior que o subtotal dos itens.");
         }
         return d;
+    }
+
+    private static BigDecimal normalizarValorAdicional(BigDecimal valorAdicional) {
+        BigDecimal v = valorAdicional != null ? valorAdicional : BigDecimal.ZERO;
+        if (v.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Valor adicional não pode ser negativo.");
+        }
+        return dinheiro(v);
     }
 }
