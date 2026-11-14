@@ -2,17 +2,21 @@ package com.diskcerveja.manager.service;
 
 import com.diskcerveja.manager.domain.enums.FormaPagamento;
 import com.diskcerveja.manager.domain.enums.StatusPedido;
+import com.diskcerveja.manager.dto.ComparacaoSemanaPassadaDto;
+import com.diskcerveja.manager.dto.ComparacaoSemanaPassadaDto.PontoHoraComparacaoDto;
 import com.diskcerveja.manager.dto.DashboardResponse;
 import com.diskcerveja.manager.dto.DashboardResponse.ResumoCaixaHoje;
 import com.diskcerveja.manager.dto.PontoGraficoVendas;
 import com.diskcerveja.manager.repository.PedidoRepository;
 import com.diskcerveja.manager.repository.ProdutoRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.sql.Timestamp;
 import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.OffsetDateTime;
@@ -35,6 +39,7 @@ public class DashboardService {
     private static final DateTimeFormatter MES_CURTO = DateTimeFormatter.ofPattern("MMM/yy", PT);
     private static final DateTimeFormatter DIA_MES = DateTimeFormatter.ofPattern("dd/MM", PT);
     private static final DateTimeFormatter DIA_MES_ANO = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT);
+    private static final DateTimeFormatter HORA_MIN = DateTimeFormatter.ofPattern("HH:mm", PT);
     private static final int SEMANAS_GRAFICO = 8;
 
     private final PedidoRepository pedidoRepository;
@@ -97,6 +102,7 @@ public class DashboardService {
         List<PontoGraficoVendas> graficoDiario = buildGraficoDiario(hoje, z);
         List<PontoGraficoVendas> graficoSemanal = buildGraficoSemanal(hoje, z);
         List<PontoGraficoVendas> graficoMensal = buildGraficoMensal(hoje, z);
+        ComparacaoSemanaPassadaDto comparacao = buildComparacaoSemanaPassada(hoje, z);
 
         return new DashboardResponse(
                 vendas,
@@ -108,7 +114,83 @@ public class DashboardService {
                 caixa,
                 graficoDiario,
                 graficoSemanal,
-                graficoMensal);
+                graficoMensal,
+                comparacao);
+    }
+
+    private ComparacaoSemanaPassadaDto buildComparacaoSemanaPassada(LocalDate hoje, ZoneId z) {
+        ZonedDateTime agora = ZonedDateTime.now(z);
+        LocalDate semanaPassada = hoje.minusWeeks(1);
+        LocalTime corte = agora.toLocalTime();
+        Instant hojeIni = hoje.atStartOfDay(z).toInstant();
+        Instant hojeAte = agora.toInstant();
+        Instant antIni = semanaPassada.atStartOfDay(z).toInstant();
+        Instant antAte = semanaPassada.atTime(corte).atZone(z).toInstant();
+        Instant antFimDia = semanaPassada.plusDays(1).atStartOfDay(z).toInstant();
+
+        BigDecimal hojeAteAgora = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(hojeIni, hojeAte));
+        BigDecimal antAteAgora = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(antIni, antAte));
+        BigDecimal antDiaTodo = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(antIni, antFimDia));
+
+        Map<Integer, BigDecimal> porHoraHoje = carregarVendasPorHora(hojeIni, hojeAte);
+        Map<Integer, BigDecimal> porHoraAnt = carregarVendasPorHora(antIni, antAte);
+
+        int horaAtual = agora.getHour();
+        int horaInicio = -1;
+        for (int h = 0; h <= horaAtual; h++) {
+            if (porHoraHoje.getOrDefault(h, BigDecimal.ZERO).signum() > 0
+                    || porHoraAnt.getOrDefault(h, BigDecimal.ZERO).signum() > 0) {
+                horaInicio = h;
+                break;
+            }
+        }
+        if (horaInicio < 0) {
+            horaInicio = Math.min(8, horaAtual);
+        }
+
+        BigDecimal accHoje = BigDecimal.ZERO;
+        BigDecimal accAnt = BigDecimal.ZERO;
+        List<PontoHoraComparacaoDto> pontos = new ArrayList<>();
+        for (int h = horaInicio; h <= horaAtual; h++) {
+            accHoje = accHoje.add(porHoraHoje.getOrDefault(h, BigDecimal.ZERO));
+            accAnt = accAnt.add(porHoraAnt.getOrDefault(h, BigDecimal.ZERO));
+            pontos.add(new PontoHoraComparacaoDto(
+                    String.format("%02dh", h),
+                    h,
+                    dinheiro(accHoje),
+                    dinheiro(accAnt)));
+        }
+
+        String diaSemana = hoje.getDayOfWeek().getDisplayName(TextStyle.FULL, PT);
+        return new ComparacaoSemanaPassadaDto(
+                diaSemana,
+                hoje.format(DIA_MES_ANO),
+                semanaPassada.format(DIA_MES_ANO),
+                agora.format(HORA_MIN),
+                horaAtual,
+                dinheiro(hojeAteAgora),
+                dinheiro(antAteAgora),
+                dinheiro(antDiaTodo),
+                pontos);
+    }
+
+    private Map<Integer, BigDecimal> carregarVendasPorHora(Instant ini, Instant fim) {
+        Map<Integer, BigDecimal> out = new HashMap<>();
+        for (Object[] row : pedidoRepository.sumTotalEntreguesPorHoraOperacao(
+                Timestamp.from(ini), Timestamp.from(fim))) {
+            int hora = ((Number) row[0]).intValue();
+            BigDecimal valor = row[1] instanceof BigDecimal bd ? bd : BigDecimal.ZERO;
+            out.put(hora, valor);
+        }
+        return out;
+    }
+
+    private static BigDecimal nvl(BigDecimal v) {
+        return v != null ? v : BigDecimal.ZERO;
+    }
+
+    private static BigDecimal dinheiro(BigDecimal v) {
+        return nvl(v).setScale(2, RoundingMode.HALF_UP);
     }
 
     private List<PontoGraficoVendas> buildGraficoDiario(LocalDate hoje, ZoneId z) {

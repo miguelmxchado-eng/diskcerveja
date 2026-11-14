@@ -190,6 +190,94 @@
       </div>
     </div>
 
+    @if (comparacao(); as cmp) {
+      <div class="em-card dash__cmp">
+        <div class="em-card__head">
+          <div>
+            <h2 class="em-card__title">{{ capitalizar(cmp.diaSemana) }} · até agora</h2>
+            <p class="dash__chart-sub">
+              Compara hoje com {{ capitalizar(cmp.diaSemana) }} passado, até {{ cmp.horarioCorte }}
+            </p>
+          </div>
+        </div>
+        <div class="em-card__body">
+          <div class="dash-cmp-kpis">
+            <article class="dash-cmp-kpi dash-cmp-kpi--hoje">
+              <span class="dash-cmp-kpi__label">Hoje</span>
+              <strong>R$ {{ cmp.vendasHojeAteAgora | number: '1.2-2' }}</strong>
+              <span class="dash-cmp-kpi__hint">{{ cmp.dataHoje }} · até {{ cmp.horarioCorte }}</span>
+            </article>
+            <article class="dash-cmp-kpi">
+              <span class="dash-cmp-kpi__label">{{ capitalizar(cmp.diaSemana) }} passado</span>
+              <strong>R$ {{ cmp.vendasSemanaPassadaAteAgora | number: '1.2-2' }}</strong>
+              <span class="dash-cmp-kpi__hint">{{ cmp.dataSemanaPassada }} · até {{ cmp.horarioCorte }}</span>
+            </article>
+            <article class="dash-cmp-kpi dash-cmp-kpi--delta" [class.is-up]="comparacaoDelta()?.up" [class.is-down]="comparacaoDelta() && !comparacaoDelta()!.up">
+              <span class="dash-cmp-kpi__label">Diferença</span>
+              @if (comparacaoDelta(); as delta) {
+                <strong>{{ delta.diff >= 0 ? '+' : '−' }} R$ {{ (delta.diff < 0 ? -delta.diff : delta.diff) | number: '1.2-2' }}</strong>
+                <span class="dash-cmp-kpi__hint">{{ delta.pctLabel }}</span>
+              } @else {
+                <strong>—</strong>
+                <span class="dash-cmp-kpi__hint">sem base para comparar</span>
+              }
+            </article>
+          </div>
+
+          @if (cmp.porHora.length) {
+            <p class="dash-section-label">Faturamento acumulado por hora</p>
+            <div
+              class="dash-cmp-chart"
+              role="img"
+              [attr.aria-label]="'Comparação de faturamento com ' + cmp.diaSemana + ' passado'"
+              (mouseleave)="comparacaoHover.set(null)"
+            >
+              @for (p of cmp.porHora; track p.hora; let i = $index) {
+                <div
+                  class="dash-cmp-chart__col"
+                  [class.is-active]="comparacaoHover() === i"
+                  [class.is-dim]="comparacaoHover() !== null && comparacaoHover() !== i"
+                  (mouseenter)="comparacaoHover.set(i)"
+                  tabindex="0"
+                  (focus)="comparacaoHover.set(i)"
+                >
+                  @if (comparacaoHover() === i) {
+                    <div class="dash-cmp-chart__tip">
+                      <div class="dash-cmp-chart__tip-title">Até {{ p.rotulo }}</div>
+                      <div>Hoje: R$ {{ p.hojeAcumulado | number: '1.2-2' }}</div>
+                      <div>Semana passada: R$ {{ p.semanaPassadaAcumulado | number: '1.2-2' }}</div>
+                    </div>
+                  }
+                  <div class="dash-cmp-chart__pair">
+                    <span
+                      class="dash-cmp-chart__bar dash-cmp-chart__bar--hoje"
+                      [style.height.%]="comparacaoBarHeight(p.hojeAcumulado)"
+                      [style.animation-delay]="i * 30 + 'ms'"
+                    ></span>
+                    <span
+                      class="dash-cmp-chart__bar dash-cmp-chart__bar--ant"
+                      [style.height.%]="comparacaoBarHeight(p.semanaPassadaAcumulado)"
+                      [style.animation-delay]="i * 30 + 40 + 'ms'"
+                    ></span>
+                  </div>
+                  <span class="dash-cmp-chart__label">{{ p.rotulo }}</span>
+                </div>
+              }
+            </div>
+            <div class="dash-cmp-legend">
+              <span><i class="dash-cmp-legend__swatch dash-cmp-legend__swatch--hoje"></i> Hoje</span>
+              <span><i class="dash-cmp-legend__swatch dash-cmp-legend__swatch--ant"></i> {{ capitalizar(cmp.diaSemana) }} passado</span>
+              @if (cmp.vendasSemanaPassadaDiaTodo > 0) {
+                <span class="dash-cmp-legend__muted">
+                  Semana passada fechou o dia em R$ {{ cmp.vendasSemanaPassadaDiaTodo | number: '1.2-2' }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <div class="em-card dash__chart">
       <div class="em-card__head dash__chart-head">
         <div>

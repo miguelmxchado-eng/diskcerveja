@@ -532,6 +532,188 @@
   }
 }
 
+/* —— Comparação com semana passada —— */
+.dash__cmp {
+  margin-bottom: 16px;
+}
+
+.dash-cmp-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.dash-cmp-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: #faf8f4;
+  border: 1px solid #efe8dc;
+  min-width: 0;
+
+  &--hoje {
+    background: linear-gradient(160deg, #fff8e1 0%, #fff 70%);
+    border-color: #eedc9a;
+  }
+
+  &--delta.is-up {
+    background: #eef8f0;
+    border-color: #c8e6c9;
+
+    strong {
+      color: #1b5e20;
+    }
+  }
+
+  &--delta.is-down {
+    background: #fdecea;
+    border-color: #f5c6c2;
+
+    strong {
+      color: #b71c1c;
+    }
+  }
+
+  &__label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #98a2b3;
+  }
+
+  strong {
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #171717;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__hint {
+    font-size: 0.72rem;
+    color: #667085;
+  }
+}
+
+.dash-cmp-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 180px;
+  padding: 8px 2px 0;
+
+  &__col {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    position: relative;
+    outline: none;
+    transition: opacity 0.15s ease;
+
+    &.is-dim {
+      opacity: 0.4;
+    }
+  }
+
+  &__pair {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 3px;
+    min-height: 0;
+  }
+
+  &__bar {
+    width: 100%;
+    max-width: 14px;
+    min-height: 2px;
+    border-radius: 4px 4px 2px 2px;
+    transform-origin: bottom;
+    animation: dash-bar-in 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    &--hoje {
+      background: linear-gradient(180deg, #e8c547 0%, #d2a410 55%, #b98d00 100%);
+    }
+
+    &--ant {
+      background: #c8ccd4;
+    }
+  }
+
+  &__label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    color: #98a2b3;
+    white-space: nowrap;
+  }
+
+  &__tip {
+    position: absolute;
+    bottom: calc(100% - 4px);
+    left: 50%;
+    transform: translate(-50%, -100%);
+    z-index: 3;
+    min-width: 140px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: #171717;
+    color: #fff;
+    font-size: 0.72rem;
+    box-shadow: 0 8px 20px rgba(23, 23, 23, 0.25);
+    pointer-events: none;
+    animation: dash-tip-in 0.15s ease both;
+
+    &-title {
+      font-weight: 800;
+      margin-bottom: 4px;
+      color: #e8c547;
+    }
+  }
+}
+
+.dash-cmp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  font-size: 0.78rem;
+  color: #667085;
+
+  &__swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    margin-right: 6px;
+    vertical-align: -1px;
+
+    &--hoje {
+      background: #d2a410;
+    }
+
+    &--ant {
+      background: #c8ccd4;
+    }
+  }
+
+  &__muted {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: #98a2b3;
+  }
+}
+
 @media (max-width: 1100px) {
   .dash__grid {
     grid-template-columns: 1fr 1fr;
@@ -552,11 +734,37 @@
       max-width: 36px;
     }
   }
+
+  .dash-cmp-kpis {
+    grid-template-columns: 1fr 1fr;
+
+    .dash-cmp-kpi--delta {
+      grid-column: 1 / -1;
+    }
+  }
 }
 
 @media (max-width: 720px) {
   .dash__grid {
     grid-template-columns: 1fr;
+  }
+
+  .dash-cmp-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .dash-cmp-legend__muted {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .dash-cmp-chart {
+    height: 150px;
+    gap: 3px;
+
+    &__bar {
+      max-width: 10px;
+    }
   }
 
   .dash-chart {
@@ -582,11 +790,13 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dash-chart__bar {
+  .dash-chart__bar,
+  .dash-cmp-chart__bar {
     animation: none;
   }
 
-  .dash-chart__tip {
+  .dash-chart__tip,
+  .dash-cmp-chart__tip {
     animation: none;
   }
 }

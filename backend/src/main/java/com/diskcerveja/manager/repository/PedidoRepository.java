@@ -419,6 +419,22 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Object[]> countPedidosPorHoraOperacao(
             @Param("ini") java.sql.Timestamp ini, @Param("fim") java.sql.Timestamp fim);
 
+    /** Faturamento entregue por hora (America/Sao_Paulo) no intervalo [ini, fim). */
+    @Query(
+            value =
+                    """
+            SELECT CAST(EXTRACT(HOUR FROM p.data_hora AT TIME ZONE 'America/Sao_Paulo') AS int) AS hora,
+                   COALESCE(SUM(p.total), 0) AS valor
+            FROM pedido p
+            WHERE p.status = 'ENTREGUE'
+              AND p.data_hora >= :ini AND p.data_hora < :fim
+            GROUP BY 1
+            ORDER BY 1
+            """,
+            nativeQuery = true)
+    List<Object[]> sumTotalEntreguesPorHoraOperacao(
+            @Param("ini") java.sql.Timestamp ini, @Param("fim") java.sql.Timestamp fim);
+
     @Query(
             value =
                     """

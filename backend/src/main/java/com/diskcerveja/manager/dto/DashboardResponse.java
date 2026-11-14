@@ -15,7 +15,8 @@ public record DashboardResponse(
         ResumoCaixaHoje caixa,
         List<PontoGraficoVendas> graficoDiario,
         List<PontoGraficoVendas> graficoSemanal,
-        List<PontoGraficoVendas> graficoMensal) {
+        List<PontoGraficoVendas> graficoMensal,
+        ComparacaoSemanaPassadaDto comparacaoSemanaPassada) {
 
     public record ResumoCaixaHoje(
             boolean caixaAberto,

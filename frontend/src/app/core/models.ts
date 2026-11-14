@@ -252,6 +252,25 @@ export interface PontoGraficoVendas {
   cancelamentos: number;
 }
 
+export interface ComparacaoHoraPonto {
+  rotulo: string;
+  hora: number;
+  hojeAcumulado: number;
+  semanaPassadaAcumulado: number;
+}
+
+export interface ComparacaoSemanaPassada {
+  diaSemana: string;
+  dataHoje: string;
+  dataSemanaPassada: string;
+  horarioCorte: string;
+  horaAtual: number;
+  vendasHojeAteAgora: number;
+  vendasSemanaPassadaAteAgora: number;
+  vendasSemanaPassadaDiaTodo: number;
+  porHora: ComparacaoHoraPonto[];
+}
+
 export interface DashboardResponse {
   vendasHoje: number;
   vendasOntem: number;
@@ -268,6 +287,7 @@ export interface DashboardResponse {
   graficoDiario: PontoGraficoVendas[];
   graficoSemanal: PontoGraficoVendas[];
   graficoMensal: PontoGraficoVendas[];
+  comparacaoSemanaPassada?: ComparacaoSemanaPassada | null;
 }
 
 export type PeriodoPedido = 'DIA' | 'SEMANA' | 'MES' | 'ANO' | 'PERSONALIZADO';

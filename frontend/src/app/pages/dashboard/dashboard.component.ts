@@ -105,6 +105,38 @@ export class DashboardComponent implements OnInit {
     };
   });
 
+  readonly comparacao = computed(() => this.data()?.comparacaoSemanaPassada ?? null);
+
+  readonly comparacaoDelta = computed(() => {
+    const c = this.comparacao();
+    if (!c) return null;
+    const hoje = Number(c.vendasHojeAteAgora) || 0;
+    const ant = Number(c.vendasSemanaPassadaAteAgora) || 0;
+    const diff = hoje - ant;
+    if (ant <= 0 && hoje <= 0) return null;
+    if (ant <= 0) {
+      return { up: true, label: 'novo', diff, pctLabel: 'sem venda na semana passada' };
+    }
+    const pct = (diff / ant) * 100;
+    return {
+      up: diff >= 0,
+      label: (pct >= 0 ? '+' : '') + pct.toFixed(0) + '%',
+      diff,
+      pctLabel: (pct >= 0 ? '+' : '') + pct.toFixed(0) + '% vs mesmo horário',
+    };
+  });
+
+  readonly comparacaoMax = computed(() => {
+    const pts = this.comparacao()?.porHora ?? [];
+    let max = 1;
+    for (const p of pts) {
+      max = Math.max(max, Number(p.hojeAcumulado) || 0, Number(p.semanaPassadaAcumulado) || 0);
+    }
+    return max;
+  });
+
+  readonly comparacaoHover = signal<number | null>(null);
+
   constructor(private readonly http: HttpClient) {}
 
   ngOnInit(): void {
@@ -148,6 +180,16 @@ export class DashboardComponent implements OnInit {
   barHeight(vendas: number): number {
     if (!vendas) return 3;
     return Math.max(8, Math.round((vendas / this.chartMax()) * 100));
+  }
+
+  comparacaoBarHeight(valor: number): number {
+    if (!valor) return 2;
+    return Math.max(4, Math.round((valor / this.comparacaoMax()) * 100));
+  }
+
+  capitalizar(s: string): string {
+    if (!s) return '';
+    return s.charAt(0).toUpperCase() + s.slice(1);
   }
 
   isPeak(vendas: number): boolean {
