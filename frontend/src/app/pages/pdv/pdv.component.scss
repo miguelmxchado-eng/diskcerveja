@@ -694,6 +694,15 @@
     }
   }
 
+  &__row--taxa {
+    grid-template-columns: 1fr auto;
+    color: #b54708;
+
+    strong {
+      color: #b54708;
+    }
+  }
+
   &__total {
     display: flex;
     justify-content: space-between;
@@ -712,6 +721,12 @@
       font-size: 1.45rem;
       font-weight: 800;
       color: #d2a410;
+    }
+
+    &--cobrar {
+      border-top-color: #d2a410;
+      margin-top: 2px;
+      padding-top: 8px;
     }
   }
 }
@@ -964,10 +979,20 @@
   }
 }
 
-.pdv-cartao__taxa {
-  margin: 0;
-  font: 700 0.82rem/1.2 'Inter', sans-serif;
-  color: #b54708;
+.pdv-cartao__resumo {
+  display: grid;
+  gap: 4px;
+
+  p {
+    margin: 0;
+    font: 700 0.82rem/1.25 'Inter', sans-serif;
+    color: #b54708;
+  }
+}
+
+.pdv-cartao__liquido {
+  color: #171717 !important;
+  font-weight: 800 !important;
 }
 
 .pdv-cpf-nota {

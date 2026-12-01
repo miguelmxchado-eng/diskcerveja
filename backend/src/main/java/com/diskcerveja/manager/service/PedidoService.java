@@ -477,15 +477,16 @@ public class PedidoService {
                     cartaoBandeiraPadrao,
                     cartaoNitroPadrao);
             pedido.setFormaPagamento(formaUnica);
-            pedido.setTaxaCartao(somarTaxas(pedido));
+            sincronizarTotalAposPagamentos(pedido);
             return;
         }
         if (solicitados.size() > 3) {
             throw new IllegalArgumentException("Use no máximo Pix, cartão e dinheiro.");
         }
 
+        BigDecimal totalBase = dinheiro(pedido.getTotal());
         Set<FormaPagamento> formas = new HashSet<>();
-        BigDecimal soma = BigDecimal.ZERO;
+        BigDecimal somaBase = BigDecimal.ZERO;
         for (PedidoPagamentoRequest req : solicitados) {
             if (req == null
                     || req.formaPagamento() == null
@@ -523,9 +524,9 @@ public class PedidoService {
                     req.cartaoNitro() != null
                             ? Boolean.TRUE.equals(req.cartaoNitro())
                             : cartaoNitroPadrao);
-            soma = soma.add(valor);
+            somaBase = somaBase.add(valor);
         }
-        if (soma.compareTo(dinheiro(pedido.getTotal())) != 0) {
+        if (somaBase.compareTo(totalBase) != 0) {
             throw new IllegalArgumentException(
                     "A soma dos pagamentos deve ser igual ao total do pedido.");
         }
@@ -533,9 +534,13 @@ public class PedidoService {
                 solicitados.size() == 1
                         ? solicitados.get(0).formaPagamento()
                         : FormaPagamento.MISTO);
-        pedido.setTaxaCartao(somarTaxas(pedido));
+        sincronizarTotalAposPagamentos(pedido);
     }
 
+    /**
+     * No cartão, o valor enviado é o da venda; embute a taxa no preço cobrado
+     * (gross-up) para o líquido permanecer o valor dos produtos.
+     */
     private void adicionarPagamento(
             Pedido pedido,
             FormaPagamento forma,
@@ -547,7 +552,7 @@ public class PedidoService {
         PedidoPagamento pagamento = new PedidoPagamento();
         pagamento.setPedido(pedido);
         pagamento.setFormaPagamento(forma);
-        pagamento.setValor(dinheiro(valor));
+        BigDecimal base = dinheiro(valor);
         pagamento.setValorRecebido(valorRecebido != null ? dinheiro(valorRecebido) : null);
         if (forma == FormaPagamento.CARTAO) {
             if (modalidade == null) {
@@ -559,9 +564,13 @@ public class PedidoService {
             pagamento.setCartaoBandeira(b);
             pagamento.setCartaoNitro(nitro);
             BigDecimal pct = taxaCartaoService.percentual(forma, modalidade, b, nitro);
+            BigDecimal cobrado = taxaCartaoService.valorCobradoComTaxaNoPreco(base, pct);
+            BigDecimal taxa = taxaCartaoService.taxaEmbutida(base, cobrado);
+            pagamento.setValor(cobrado);
             pagamento.setTaxaPercentual(pct);
-            pagamento.setTaxaValor(taxaCartaoService.valorTaxa(dinheiro(valor), pct));
+            pagamento.setTaxaValor(taxa);
         } else {
+            pagamento.setValor(base);
             pagamento.setCartaoModalidade(null);
             pagamento.setCartaoBandeira(null);
             pagamento.setCartaoNitro(false);
@@ -569,6 +578,15 @@ public class PedidoService {
             pagamento.setTaxaValor(BigDecimal.ZERO);
         }
         pedido.getPagamentos().add(pagamento);
+    }
+
+    private static void sincronizarTotalAposPagamentos(Pedido pedido) {
+        BigDecimal soma = pedido.getPagamentos().stream()
+                .map(PedidoPagamento::getValor)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        pedido.setTotal(soma);
+        pedido.setTaxaCartao(somarTaxas(pedido));
     }
 
     private static BigDecimal somarTaxas(Pedido pedido) {

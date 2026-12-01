@@ -583,7 +583,14 @@
                         <span class="hist-muted">—</span>
                       }
                     </td>
-                    <td class="hist-money">R$ {{ p.total | number: '1.2-2' }}</td>
+                    <td class="hist-money">
+                      R$ {{ p.total | number: '1.2-2' }}
+                      @if ((p.taxaCartao ?? 0) > 0) {
+                        <span class="hist-taxa" title="Taxa embutida no preço do cartão">
+                          incl. taxa R$ {{ p.taxaCartao | number: '1.2-2' }}
+                        </span>
+                      }
+                    </td>
                     <td>
                       @if (p.status === 'ENTREGUE' && p.lucro != null) {
                         <span class="hist-lucro" [class.hist-lucro--neg]="p.lucro < 0">
@@ -711,16 +718,20 @@
                                   <strong>+ R$ {{ p.valorAdicional | number: '1.2-2' }}</strong>
                                 </div>
                               }
-                              @if ((p.taxaCartao ?? 0) > 0) {
-                                <div class="hist-detail__totais--desc">
-                                  <span>Taxa cartão</span>
-                                  <strong>− R$ {{ p.taxaCartao | number: '1.2-2' }}</strong>
-                                </div>
-                              }
                               <div>
-                                <span>Total pago</span>
+                                <span>Total cobrado</span>
                                 <strong>R$ {{ p.total | number: '1.2-2' }}</strong>
                               </div>
+                              @if ((p.taxaCartao ?? 0) > 0) {
+                                <div class="hist-detail__totais--desc">
+                                  <span>Taxa cartão (no preço)</span>
+                                  <strong>R$ {{ p.taxaCartao | number: '1.2-2' }}</strong>
+                                </div>
+                                <div>
+                                  <span>Líquido (após maquininha)</span>
+                                  <strong>R$ {{ p.total - (p.taxaCartao ?? 0) | number: '1.2-2' }}</strong>
+                                </div>
+                              }
                               @if (p.status === 'ENTREGUE' && p.lucro != null) {
                                 <div>
                                   <span>Lucro</span>

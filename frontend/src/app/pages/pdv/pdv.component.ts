@@ -559,10 +559,26 @@ export class PdvComponent implements OnInit, OnDestroy {
     return this.cartaoModalidade === 'DEBITO' ? 1.37 : 3.15;
   }
 
-  taxaCartaoValor(): number {
+  /** Valor na maquininha: base / (1 − taxa%), para você receber o valor da venda. */
+  valorCartaoCobrado(): number {
     const base = this.valorBaseCartao();
-    if (base <= 0) return 0;
-    return this.moeda((base * this.taxaCartaoPercentual()) / 100);
+    const pct = this.taxaCartaoPercentual();
+    if (base <= 0 || pct <= 0) return base;
+    const fator = 1 - pct / 100;
+    if (fator <= 0) return base;
+    return this.moeda(base / fator);
+  }
+
+  /** Taxa embutida no preço (cobrado − base). */
+  taxaCartaoValor(): number {
+    return this.moeda(Math.max(0, this.valorCartaoCobrado() - this.valorBaseCartao()));
+  }
+
+  /** Total a cobrar do cliente (venda + taxa do cartão embutida). */
+  totalACobrar(): number {
+    const base = this.moeda(this.totalPedido());
+    if (!this.usaCartao()) return base;
+    return this.moeda(base - this.valorBaseCartao() + this.valorCartaoCobrado());
   }
 
   alternarPagamentoDividido(): void {
@@ -1070,7 +1086,7 @@ export class PdvComponent implements OnInit, OnDestroy {
     if (this.pedidoPendenteConfirmacao() != null && this.totalConfirmacao() != null) {
       return this.totalConfirmacao()!;
     }
-    return this.totalPedido();
+    return this.totalACobrar();
   }
 
   abrirDesconto(): void {

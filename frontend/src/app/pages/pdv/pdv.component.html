@@ -258,9 +258,19 @@
             <strong>R$ {{ valorAdicional() | number: '1.2-2' }}</strong>
           </div>
           <div class="pdv-summary__total">
-            <span>Total</span>
+            <span>{{ usaCartao() ? 'Total da venda' : 'Total' }}</span>
             <strong>R$ {{ totalPedido() | number: '1.2-2' }}</strong>
           </div>
+          @if (usaCartao() && taxaCartaoValor() > 0) {
+            <div class="pdv-summary__row pdv-summary__row--taxa">
+              <span>Taxa cartão ({{ taxaCartaoPercentual() | number: '1.2-2' }}%)</span>
+              <strong>+ R$ {{ taxaCartaoValor() | number: '1.2-2' }}</strong>
+            </div>
+            <div class="pdv-summary__total pdv-summary__total--cobrar">
+              <span>Cobrar do cliente</span>
+              <strong>R$ {{ totalACobrar() | number: '1.2-2' }}</strong>
+            </div>
+          }
         </div>
 
         <div class="pdv-tipo" role="group" aria-label="Tipo do pedido">
@@ -411,10 +421,15 @@
               <input type="checkbox" [(ngModel)]="cartaoNitro" name="cartaoNitro" />
               Nitro (recebe na hora)
             </label>
-            <p class="pdv-cartao__taxa">
-              Taxa {{ taxaCartaoPercentual() | number: '1.2-2' }}% ·
-              R$ {{ taxaCartaoValor() | number: '1.2-2' }}
-            </p>
+            <div class="pdv-cartao__resumo">
+              <p>
+                Taxa {{ taxaCartaoPercentual() | number: '1.2-2' }}% no preço ·
+                + R$ {{ taxaCartaoValor() | number: '1.2-2' }}
+              </p>
+              <p class="pdv-cartao__liquido">
+                Na maquininha: R$ {{ valorCartaoCobrado() | number: '1.2-2' }}
+              </p>
+            </div>
           </div>
         }
 
