@@ -226,6 +226,7 @@ export interface PedidoResponse {
   total: number;
   desconto?: number;
   valorAdicional?: number;
+  taxaCartao?: number;
   formaPagamento: 'PIX' | 'DINHEIRO' | 'CARTAO' | 'MISTO';
   enderecoEntrega?: string;
   estoqueBaixado: boolean;
@@ -238,11 +239,19 @@ export interface PedidoResponse {
   nfceMotivo?: string | null;
 }
 
+export type CartaoModalidade = 'DEBITO' | 'CREDITO';
+export type CartaoBandeira = 'VISA_MASTER' | 'ELO_AMEX';
+
 export interface PedidoPagamento {
   formaPagamento: 'PIX' | 'DINHEIRO' | 'CARTAO';
   valor: number;
   valorRecebido?: number | null;
   troco?: number;
+  cartaoModalidade?: CartaoModalidade | null;
+  cartaoBandeira?: CartaoBandeira | null;
+  cartaoNitro?: boolean;
+  taxaPercentual?: number;
+  taxaValor?: number;
 }
 
 export interface PontoGraficoVendas {
@@ -302,6 +311,7 @@ export interface PedidoResumoDto {
   total: number;
   desconto?: number | null;
   valorAdicional?: number | null;
+  taxaCartao?: number | null;
   custo?: number | null;
   lucro?: number | null;
   formaPagamento: string;

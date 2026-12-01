@@ -8,6 +8,8 @@ import com.diskcerveja.manager.domain.entity.PedidoItem;
 import com.diskcerveja.manager.domain.entity.PedidoPagamento;
 import com.diskcerveja.manager.domain.entity.Produto;
 import com.diskcerveja.manager.domain.entity.Usuario;
+import com.diskcerveja.manager.domain.enums.CartaoBandeira;
+import com.diskcerveja.manager.domain.enums.CartaoModalidade;
 import com.diskcerveja.manager.domain.enums.FormaPagamento;
 import com.diskcerveja.manager.domain.enums.PerfilUsuario;
 import com.diskcerveja.manager.domain.enums.StatusEntrega;
@@ -43,6 +45,7 @@ public class PedidoService {
     private final CaixaSessaoService caixaSessaoService;
     private final EstoqueService estoqueService;
     private final NfcePedidoService nfcePedidoService;
+    private final TaxaCartaoService taxaCartaoService;
 
     public PedidoService(
             PedidoRepository pedidoRepository,
@@ -53,7 +56,8 @@ public class PedidoService {
             ConfigSistemaService configSistemaService,
             CaixaSessaoService caixaSessaoService,
             EstoqueService estoqueService,
-            NfcePedidoService nfcePedidoService) {
+            NfcePedidoService nfcePedidoService,
+            TaxaCartaoService taxaCartaoService) {
         this.pedidoRepository = pedidoRepository;
         this.produtoRepository = produtoRepository;
         this.comboRepository = comboRepository;
@@ -63,6 +67,7 @@ public class PedidoService {
         this.caixaSessaoService = caixaSessaoService;
         this.estoqueService = estoqueService;
         this.nfcePedidoService = nfcePedidoService;
+        this.taxaCartaoService = taxaCartaoService;
     }
 
     @Transactional(readOnly = true)
@@ -123,7 +128,13 @@ public class PedidoService {
         p.setDesconto(desconto);
         p.setValorAdicional(adicional);
         p.setTotal(subtotal.subtract(desconto).add(taxa).add(adicional));
-        aplicarPagamentos(p, dto.formaPagamento(), dto.pagamentos());
+        aplicarPagamentos(
+                p,
+                dto.formaPagamento(),
+                dto.pagamentos(),
+                dto.cartaoModalidade(),
+                dto.cartaoBandeira(),
+                Boolean.TRUE.equals(dto.cartaoNitro()));
         Pedido salvo = pedidoRepository.save(p);
         if (dto.tipo() == TipoPedido.ENTREGA) {
             Entrega e = new Entrega();
@@ -183,9 +194,9 @@ public class PedidoService {
         }
         p.setTotal(calcularTotalItens(p).add(taxa));
         if (dto.pagamentos() != null && !dto.pagamentos().isEmpty()) {
-            aplicarPagamentos(p, dto.formaPagamento(), dto.pagamentos());
+            aplicarPagamentos(p, dto.formaPagamento(), dto.pagamentos(), null, null, false);
         } else if (dto.formaPagamento() != null) {
-            aplicarPagamentos(p, dto.formaPagamento(), null);
+            aplicarPagamentos(p, dto.formaPagamento(), null, null, null, false);
         } else {
             validarSomaPagamentosExistentes(p);
         }
@@ -437,13 +448,19 @@ public class PedidoService {
     }
 
     private void aplicarPagamentos(
-            Pedido pedido, FormaPagamento formaUnica, List<PedidoPagamentoRequest> solicitados) {
+            Pedido pedido,
+            FormaPagamento formaUnica,
+            List<PedidoPagamentoRequest> solicitados,
+            CartaoModalidade cartaoModalidadePadrao,
+            CartaoBandeira cartaoBandeiraPadrao,
+            boolean cartaoNitroPadrao) {
         pedido.getPagamentos().clear();
         if (dinheiro(pedido.getTotal()).compareTo(BigDecimal.ZERO) == 0) {
             pedido.setFormaPagamento(
                     formaUnica != null && formaUnica != FormaPagamento.MISTO
                             ? formaUnica
                             : FormaPagamento.PIX);
+            pedido.setTaxaCartao(BigDecimal.ZERO);
             return;
         }
         if (solicitados == null || solicitados.isEmpty()) {
@@ -451,8 +468,16 @@ public class PedidoService {
                 throw new IllegalArgumentException(
                         "Informe os valores de cada forma no pagamento dividido.");
             }
-            adicionarPagamento(pedido, formaUnica, pedido.getTotal(), null);
+            adicionarPagamento(
+                    pedido,
+                    formaUnica,
+                    pedido.getTotal(),
+                    null,
+                    cartaoModalidadePadrao,
+                    cartaoBandeiraPadrao,
+                    cartaoNitroPadrao);
             pedido.setFormaPagamento(formaUnica);
+            pedido.setTaxaCartao(somarTaxas(pedido));
             return;
         }
         if (solicitados.size() > 3) {
@@ -488,7 +513,16 @@ public class PedidoService {
                 throw new IllegalArgumentException(
                         "Valor recebido só deve ser informado para dinheiro.");
             }
-            adicionarPagamento(pedido, req.formaPagamento(), valor, recebido);
+            adicionarPagamento(
+                    pedido,
+                    req.formaPagamento(),
+                    valor,
+                    recebido,
+                    req.cartaoModalidade() != null ? req.cartaoModalidade() : cartaoModalidadePadrao,
+                    req.cartaoBandeira() != null ? req.cartaoBandeira() : cartaoBandeiraPadrao,
+                    req.cartaoNitro() != null
+                            ? Boolean.TRUE.equals(req.cartaoNitro())
+                            : cartaoNitroPadrao);
             soma = soma.add(valor);
         }
         if (soma.compareTo(dinheiro(pedido.getTotal())) != 0) {
@@ -499,19 +533,49 @@ public class PedidoService {
                 solicitados.size() == 1
                         ? solicitados.get(0).formaPagamento()
                         : FormaPagamento.MISTO);
+        pedido.setTaxaCartao(somarTaxas(pedido));
     }
 
-    private static void adicionarPagamento(
+    private void adicionarPagamento(
             Pedido pedido,
             FormaPagamento forma,
             BigDecimal valor,
-            BigDecimal valorRecebido) {
+            BigDecimal valorRecebido,
+            CartaoModalidade modalidade,
+            CartaoBandeira bandeira,
+            boolean nitro) {
         PedidoPagamento pagamento = new PedidoPagamento();
         pagamento.setPedido(pedido);
         pagamento.setFormaPagamento(forma);
         pagamento.setValor(dinheiro(valor));
         pagamento.setValorRecebido(valorRecebido != null ? dinheiro(valorRecebido) : null);
+        if (forma == FormaPagamento.CARTAO) {
+            if (modalidade == null) {
+                throw new IllegalArgumentException(
+                        "No cartão, informe se foi débito ou crédito.");
+            }
+            CartaoBandeira b = bandeira != null ? bandeira : CartaoBandeira.VISA_MASTER;
+            pagamento.setCartaoModalidade(modalidade);
+            pagamento.setCartaoBandeira(b);
+            pagamento.setCartaoNitro(nitro);
+            BigDecimal pct = taxaCartaoService.percentual(forma, modalidade, b, nitro);
+            pagamento.setTaxaPercentual(pct);
+            pagamento.setTaxaValor(taxaCartaoService.valorTaxa(dinheiro(valor), pct));
+        } else {
+            pagamento.setCartaoModalidade(null);
+            pagamento.setCartaoBandeira(null);
+            pagamento.setCartaoNitro(false);
+            pagamento.setTaxaPercentual(BigDecimal.ZERO);
+            pagamento.setTaxaValor(BigDecimal.ZERO);
+        }
         pedido.getPagamentos().add(pagamento);
+    }
+
+    private static BigDecimal somarTaxas(Pedido pedido) {
+        return pedido.getPagamentos().stream()
+                .map(pg -> pg.getTaxaValor() != null ? pg.getTaxaValor() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
     }
 
     private static void validarSomaPagamentosExistentes(Pedido pedido) {

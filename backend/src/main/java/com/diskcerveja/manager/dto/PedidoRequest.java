@@ -1,5 +1,7 @@
 package com.diskcerveja.manager.dto;
 
+import com.diskcerveja.manager.domain.enums.CartaoBandeira;
+import com.diskcerveja.manager.domain.enums.CartaoModalidade;
 import com.diskcerveja.manager.domain.enums.FormaPagamento;
 import com.diskcerveja.manager.domain.enums.TipoPedido;
 import jakarta.validation.Valid;
@@ -21,6 +23,10 @@ public record PedidoRequest(
         BigDecimal taxaEntrega,
         @DecimalMin(value = "0.00", message = "Desconto não pode ser negativo") BigDecimal desconto,
         @DecimalMin(value = "0.00", message = "Valor adicional não pode ser negativo") BigDecimal valorAdicional,
+        /** Usado quando o pagamento único é cartão (sem lista dividida). */
+        CartaoModalidade cartaoModalidade,
+        CartaoBandeira cartaoBandeira,
+        Boolean cartaoNitro,
         String entregadorNome,
         @NotEmpty @Valid List<PedidoItemRequest> itens,
         @Valid List<PedidoPagamentoRequest> pagamentos) {}

@@ -5,7 +5,10 @@ import com.diskcerveja.manager.domain.entity.Combo;
 import com.diskcerveja.manager.domain.entity.ComboOpcao;
 import com.diskcerveja.manager.domain.entity.ComboOpcaoGrupo;
 import com.diskcerveja.manager.domain.entity.Pedido;
+import com.diskcerveja.manager.domain.entity.PedidoPagamento;
 import com.diskcerveja.manager.domain.entity.Produto;
+import com.diskcerveja.manager.domain.enums.CartaoBandeira;
+import com.diskcerveja.manager.domain.enums.CartaoModalidade;
 import com.diskcerveja.manager.domain.enums.FormaPagamento;
 import com.diskcerveja.manager.domain.enums.StatusPedido;
 import com.diskcerveja.manager.domain.enums.TipoPedido;
@@ -48,6 +51,7 @@ public class PedidoPublicoService {
     private final ZonaEntregaService zonaEntregaService;
     private final EntregaRepository entregaRepository;
     private final ContaClientePublicoService contaClientePublicoService;
+    private final TaxaCartaoService taxaCartaoService;
     private final TransactionTemplate transactionTemplate;
 
     public PedidoPublicoService(
@@ -61,6 +65,7 @@ public class PedidoPublicoService {
             ZonaEntregaService zonaEntregaService,
             EntregaRepository entregaRepository,
             ContaClientePublicoService contaClientePublicoService,
+            TaxaCartaoService taxaCartaoService,
             PlatformTransactionManager transactionManager) {
         this.configSistemaService = configSistemaService;
         this.pedidoService = pedidoService;
@@ -72,6 +77,7 @@ public class PedidoPublicoService {
         this.zonaEntregaService = zonaEntregaService;
         this.entregaRepository = entregaRepository;
         this.contaClientePublicoService = contaClientePublicoService;
+        this.taxaCartaoService = taxaCartaoService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
@@ -248,6 +254,9 @@ public class PedidoPublicoService {
                 BigDecimal.ZERO,
                 BigDecimal.ZERO,
                 null,
+                null,
+                null,
+                null,
                 itens,
                 null);
 
@@ -420,7 +429,27 @@ public class PedidoPublicoService {
         if (confirmada != null) {
             p.setFormaPagamento(confirmada);
             if (p.getPagamentos().size() == 1) {
-                p.getPagamentos().get(0).setFormaPagamento(confirmada);
+                PedidoPagamento pg = p.getPagamentos().get(0);
+                pg.setFormaPagamento(confirmada);
+                if (confirmada == FormaPagamento.CARTAO) {
+                    // Link online: crédito Visa/Master (taxa padrão InfinitePay).
+                    CartaoModalidade mod = CartaoModalidade.CREDITO;
+                    CartaoBandeira ban = CartaoBandeira.VISA_MASTER;
+                    pg.setCartaoModalidade(mod);
+                    pg.setCartaoBandeira(ban);
+                    pg.setCartaoNitro(false);
+                    BigDecimal pct = taxaCartaoService.percentual(confirmada, mod, ban, false);
+                    pg.setTaxaPercentual(pct);
+                    pg.setTaxaValor(taxaCartaoService.valorTaxa(pg.getValor(), pct));
+                    p.setTaxaCartao(pg.getTaxaValor());
+                } else {
+                    pg.setCartaoModalidade(null);
+                    pg.setCartaoBandeira(null);
+                    pg.setCartaoNitro(false);
+                    pg.setTaxaPercentual(BigDecimal.ZERO);
+                    pg.setTaxaValor(BigDecimal.ZERO);
+                    p.setTaxaCartao(BigDecimal.ZERO);
+                }
             }
         }
         if (p.getStatus() == StatusPedido.ABERTO) {

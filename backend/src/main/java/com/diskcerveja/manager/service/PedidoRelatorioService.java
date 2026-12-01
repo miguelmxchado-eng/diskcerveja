@@ -173,8 +173,9 @@ public class PedidoRelatorioService {
                 .map(p -> {
                     Pedido full = comItens.getOrDefault(p.getId(), p);
                     BigDecimal custo = custoDosItens(full);
+                    BigDecimal taxaCartao = nvl(full.getTaxaCartao());
                     BigDecimal lucro = full.getStatus() == StatusPedido.ENTREGUE
-                            ? nvl(full.getTotal()).subtract(custo)
+                            ? nvl(full.getTotal()).subtract(custo).subtract(taxaCartao)
                             : null;
                     List<PedidoItemResponse> itens = full.getItens() == null
                             ? List.of()
@@ -191,7 +192,12 @@ public class PedidoRelatorioService {
                                                 pg.getFormaPagamento(),
                                                 pg.getValor(),
                                                 recebido,
-                                                troco);
+                                                troco,
+                                                pg.getCartaoModalidade(),
+                                                pg.getCartaoBandeira(),
+                                                pg.isCartaoNitro(),
+                                                nvl(pg.getTaxaPercentual()),
+                                                nvl(pg.getTaxaValor()));
                                     })
                                     .toList();
                     return new PedidoResumoDto(
@@ -204,6 +210,7 @@ public class PedidoRelatorioService {
                             full.getTotal(),
                             nvl(full.getDesconto()),
                             nvl(full.getValorAdicional()),
+                            taxaCartao,
                             custo,
                             lucro,
                             full.getFormaPagamento(),
@@ -221,7 +228,9 @@ public class PedidoRelatorioService {
         BigDecimal somaTodos = nvl(pedidoRepository.sumTotalPedidosNoPeriodo(ini, fim));
         BigDecimal somaEntregues = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(ini, fim));
         BigDecimal somaCustoEntregues = nvl(pedidoRepository.sumCustoEntreguesNoPeriodo(ini, fim));
-        BigDecimal somaLucroEntregues = somaEntregues.subtract(somaCustoEntregues);
+        BigDecimal somaTaxaCartao = nvl(pedidoRepository.sumTaxaCartaoEntreguesNoPeriodo(ini, fim));
+        BigDecimal somaLucroEntregues =
+                somaEntregues.subtract(somaCustoEntregues).subtract(somaTaxaCartao);
         BigDecimal margem = margemPercentual(somaLucroEntregues, somaEntregues);
         int semCaixa = (int) pedidoRepository.countEntreguesSemCaixa(ini, fim);
 
@@ -239,7 +248,8 @@ public class PedidoRelatorioService {
         long pedidosAnt = pedidoRepository.countPedidosNoPeriodo(antIni, antFim);
         BigDecimal vendasAnt = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(antIni, antFim));
         BigDecimal custoAnt = nvl(pedidoRepository.sumCustoEntreguesNoPeriodo(antIni, antFim));
-        BigDecimal lucroAnt = vendasAnt.subtract(custoAnt);
+        BigDecimal taxaAnt = nvl(pedidoRepository.sumTaxaCartaoEntreguesNoPeriodo(antIni, antFim));
+        BigDecimal lucroAnt = vendasAnt.subtract(custoAnt).subtract(taxaAnt);
         BigDecimal margemAnt = margemPercentual(lucroAnt, vendasAnt);
 
         long pedidosPeriodo = pedidoRepository.countPedidosNoPeriodo(ini, fim);
@@ -427,7 +437,8 @@ public class PedidoRelatorioService {
 
         BigDecimal faturamentoAtual = nvl(pedidoRepository.sumTotalEntreguesNoPeriodo(iniMes, fimHoje));
         BigDecimal custoAtual = nvl(pedidoRepository.sumCustoEntreguesNoPeriodo(iniMes, fimHoje));
-        BigDecimal lucroAtual = faturamentoAtual.subtract(custoAtual);
+        BigDecimal taxaAtual = nvl(pedidoRepository.sumTaxaCartaoEntreguesNoPeriodo(iniMes, fimHoje));
+        BigDecimal lucroAtual = faturamentoAtual.subtract(custoAtual).subtract(taxaAtual);
         long pedidosAtual = pedidoRepository.countPedidosNoPeriodo(iniMes, fimHoje);
 
         Map<LocalDate, BigDecimal> porDia = new HashMap<>();

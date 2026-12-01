@@ -20,7 +20,15 @@ public final class PedidoMapper {
                             ? recebido.subtract(pg.getValor()).max(BigDecimal.ZERO)
                             : BigDecimal.ZERO;
                     return new PedidoPagamentoResponse(
-                            pg.getFormaPagamento(), pg.getValor(), recebido, troco);
+                            pg.getFormaPagamento(),
+                            pg.getValor(),
+                            recebido,
+                            troco,
+                            pg.getCartaoModalidade(),
+                            pg.getCartaoBandeira(),
+                            pg.isCartaoNitro(),
+                            pg.getTaxaPercentual() != null ? pg.getTaxaPercentual() : java.math.BigDecimal.ZERO,
+                            pg.getTaxaValor() != null ? pg.getTaxaValor() : java.math.BigDecimal.ZERO);
                 })
                 .toList();
         return new PedidoResponse(
@@ -34,6 +42,7 @@ public final class PedidoMapper {
                 p.getTotal(),
                 p.getDesconto() != null ? p.getDesconto() : java.math.BigDecimal.ZERO,
                 p.getValorAdicional() != null ? p.getValorAdicional() : java.math.BigDecimal.ZERO,
+                p.getTaxaCartao() != null ? p.getTaxaCartao() : java.math.BigDecimal.ZERO,
                 p.getFormaPagamento(),
                 p.getEnderecoEntrega(),
                 p.isEstoqueBaixado(),

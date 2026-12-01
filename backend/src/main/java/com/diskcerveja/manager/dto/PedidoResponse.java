@@ -18,6 +18,7 @@ public record PedidoResponse(
         BigDecimal total,
         BigDecimal desconto,
         BigDecimal valorAdicional,
+        BigDecimal taxaCartao,
         FormaPagamento formaPagamento,
         String enderecoEntrega,
         boolean estoqueBaixado,

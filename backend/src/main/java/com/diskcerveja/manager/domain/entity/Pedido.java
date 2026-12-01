@@ -63,6 +63,10 @@ public class Pedido {
     @Column(name = "valor_adicional", nullable = false, precision = 14, scale = 2)
     private BigDecimal valorAdicional = BigDecimal.ZERO;
 
+    /** Soma das taxas de cartão do pedido (custo da maquininha). */
+    @Column(name = "taxa_cartao", nullable = false, precision = 14, scale = 2)
+    private BigDecimal taxaCartao = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "forma_pagamento", nullable = false, length = 20)
     private FormaPagamento formaPagamento;
@@ -199,6 +203,14 @@ public class Pedido {
 
     public void setValorAdicional(BigDecimal valorAdicional) {
         this.valorAdicional = valorAdicional != null ? valorAdicional : BigDecimal.ZERO;
+    }
+
+    public BigDecimal getTaxaCartao() {
+        return taxaCartao;
+    }
+
+    public void setTaxaCartao(BigDecimal taxaCartao) {
+        this.taxaCartao = taxaCartao != null ? taxaCartao : BigDecimal.ZERO;
     }
 
     public FormaPagamento getFormaPagamento() {

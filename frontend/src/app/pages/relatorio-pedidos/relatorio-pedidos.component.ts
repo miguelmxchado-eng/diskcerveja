@@ -444,6 +444,7 @@ export class RelatorioPedidosComponent implements OnInit, OnDestroy {
       'Itens',
       'Desconto',
       'Total',
+      'Taxa cartão',
       'Lucro',
       'Caixa',
     ];
@@ -458,6 +459,7 @@ export class RelatorioPedidosComponent implements OnInit, OnDestroy {
         this.itensTexto(p),
         (p.desconto ?? 0).toFixed(2),
         p.total.toFixed(2),
+        (p.taxaCartao ?? 0).toFixed(2),
         p.lucro != null ? p.lucro.toFixed(2) : '',
         p.registradoNoCaixa ? 'Sim' : 'Não',
       ]
@@ -548,20 +550,47 @@ export class RelatorioPedidosComponent implements OnInit, OnDestroy {
   }
 
   pagamentoResumo(p: PedidoResumoDto): string {
-    if (!p.pagamentos?.length || p.formaPagamento !== 'MISTO') {
+    if (!p.pagamentos?.length) {
+      return p.formaPagamento;
+    }
+    if (p.formaPagamento !== 'MISTO' && p.pagamentos.length === 1) {
+      const pg = p.pagamentos[0];
+      if (pg.formaPagamento === 'CARTAO') {
+        return this.rotuloCartao(pg);
+      }
       return p.formaPagamento;
     }
     return p.pagamentos
       .map((pg) => {
-        const forma =
-          pg.formaPagamento === 'DINHEIRO'
-            ? 'Dinheiro'
-            : pg.formaPagamento === 'CARTAO'
-              ? 'Cartão'
-              : 'PIX';
+        if (pg.formaPagamento === 'CARTAO') {
+          return `${this.rotuloCartao(pg)} R$ ${Number(pg.valor).toFixed(2).replace('.', ',')}`;
+        }
+        const forma = pg.formaPagamento === 'DINHEIRO' ? 'Dinheiro' : 'PIX';
         return `${forma} R$ ${Number(pg.valor).toFixed(2).replace('.', ',')}`;
       })
       .join(' + ');
+  }
+
+  private rotuloCartao(pg: {
+    cartaoModalidade?: string | null;
+    cartaoBandeira?: string | null;
+    cartaoNitro?: boolean;
+    taxaPercentual?: number;
+  }): string {
+    const mod = pg.cartaoModalidade === 'DEBITO' ? 'débito' : pg.cartaoModalidade === 'CREDITO' ? 'crédito' : '';
+    const ban =
+      pg.cartaoBandeira === 'ELO_AMEX'
+        ? 'Elo/Amex'
+        : pg.cartaoBandeira === 'VISA_MASTER'
+          ? 'Visa/Master'
+          : '';
+    const nitro = pg.cartaoNitro ? ' Nitro' : '';
+    const pct =
+      pg.taxaPercentual != null && pg.taxaPercentual > 0
+        ? ` ${Number(pg.taxaPercentual).toFixed(2).replace('.', ',')}%`
+        : '';
+    const detalhe = [mod, ban].filter(Boolean).join(' ');
+    return detalhe ? `Cartão ${detalhe}${nitro}${pct}` : 'Cartão';
   }
 
   subtotalItem(i: PedidoItemResponse): number {

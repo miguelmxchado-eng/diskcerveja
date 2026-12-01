@@ -369,6 +369,55 @@
           </button>
         </div>
 
+        @if (usaCartao()) {
+          <div class="pdv-cartao" role="group" aria-label="Taxa do cartão">
+            <div class="pdv-cartao__chips">
+              <button
+                type="button"
+                class="pdv-cartao__chip"
+                [class.is-on]="cartaoModalidade === 'DEBITO'"
+                (click)="cartaoModalidade = 'DEBITO'"
+              >
+                Débito
+              </button>
+              <button
+                type="button"
+                class="pdv-cartao__chip"
+                [class.is-on]="cartaoModalidade === 'CREDITO'"
+                (click)="cartaoModalidade = 'CREDITO'"
+              >
+                Crédito
+              </button>
+            </div>
+            <div class="pdv-cartao__chips">
+              <button
+                type="button"
+                class="pdv-cartao__chip"
+                [class.is-on]="cartaoBandeira === 'VISA_MASTER'"
+                (click)="cartaoBandeira = 'VISA_MASTER'"
+              >
+                Visa / Master
+              </button>
+              <button
+                type="button"
+                class="pdv-cartao__chip"
+                [class.is-on]="cartaoBandeira === 'ELO_AMEX'"
+                (click)="cartaoBandeira = 'ELO_AMEX'"
+              >
+                Elo / Amex
+              </button>
+            </div>
+            <label class="pdv-cartao__nitro">
+              <input type="checkbox" [(ngModel)]="cartaoNitro" name="cartaoNitro" />
+              Nitro (recebe na hora)
+            </label>
+            <p class="pdv-cartao__taxa">
+              Taxa {{ taxaCartaoPercentual() | number: '1.2-2' }}% ·
+              R$ {{ taxaCartaoValor() | number: '1.2-2' }}
+            </p>
+          </div>
+        }
+
         <label class="pdv-cpf-nota">
           <span>CPF na nota <em>(opcional)</em></span>
           <input

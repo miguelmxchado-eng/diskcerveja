@@ -17,6 +17,7 @@ public record PedidoResumoDto(
         BigDecimal total,
         BigDecimal desconto,
         BigDecimal valorAdicional,
+        BigDecimal taxaCartao,
         BigDecimal custo,
         BigDecimal lucro,
         FormaPagamento formaPagamento,

@@ -54,6 +54,15 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
 
     @Query(
             """
+            select coalesce(sum(p.taxaCartao), 0)
+            from Pedido p
+            where p.status = com.diskcerveja.manager.domain.enums.StatusPedido.ENTREGUE
+              and p.dataHora >= :inicio and p.dataHora < :fim
+            """)
+    BigDecimal sumTaxaCartaoEntreguesNoPeriodo(@Param("inicio") Instant inicio, @Param("fim") Instant fim);
+
+    @Query(
+            """
             select count(p) from Pedido p
             where p.status = com.diskcerveja.manager.domain.enums.StatusPedido.ENTREGUE
               and p.dataHora >= :inicio and p.dataHora < :fim

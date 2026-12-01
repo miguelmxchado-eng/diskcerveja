@@ -19,7 +19,16 @@ import { MatButtonModule } from '@angular/material/button';
 import { DecimalPipe } from '@angular/common';
 import { StatusLabelPipe } from '../../shared/pipes/status-label.pipe';
 import { environment } from '../../../environments/environment';
-import { ComboResponse, ClienteDto, ConfigCaixaResponse, PedidoResponse, PdvInsightsResponse, Produto } from '../../core/models';
+import {
+  CartaoBandeira,
+  CartaoModalidade,
+  ComboResponse,
+  ClienteDto,
+  ConfigCaixaResponse,
+  PedidoResponse,
+  PdvInsightsResponse,
+  Produto,
+} from '../../core/models';
 import { ComboService } from '../../core/combo.service';
 import { ClienteService } from '../../core/cliente.service';
 import { BarcodeScanResult } from '../../shared/barcode/barcode-scan.types';
@@ -165,6 +174,10 @@ export class PdvComponent implements OnInit, OnDestroy {
   valorCartao = 0;
   valorDinheiro = 0;
   valorRecebidoDinheiro = 0;
+  /** Débito/crédito e bandeira — só usados quando há cartão. */
+  cartaoModalidade: CartaoModalidade = 'CREDITO';
+  cartaoBandeira: CartaoBandeira = 'VISA_MASTER';
+  cartaoNitro = false;
   enderecoEntrega = '';
   taxaEntrega = signal(0);
   entregadorNome = '';
@@ -520,6 +533,36 @@ export class PdvComponent implements OnInit, OnDestroy {
     if (this.formaPagamento === 'DINHEIRO') return 'Dinheiro';
     if (this.formaPagamento === 'CARTAO') return 'Cartão';
     return 'PIX';
+  }
+
+  /** Mostra opções de taxa quando a venda usa cartão. */
+  usaCartao(): boolean {
+    if (this.pagamentoDividido()) return this.valorCartao > 0;
+    return this.formaPagamento === 'CARTAO';
+  }
+
+  valorBaseCartao(): number {
+    if (this.pagamentoDividido()) return this.moeda(this.valorCartao);
+    if (this.formaPagamento === 'CARTAO') return this.moeda(this.totalPedido());
+    return 0;
+  }
+
+  /** Percentual da maquininha (InfinitePay / Nitro). */
+  taxaCartaoPercentual(): number {
+    if (!this.usaCartao()) return 0;
+    if (this.cartaoNitro) {
+      return this.cartaoModalidade === 'DEBITO' ? 2.79 : 5.99;
+    }
+    if (this.cartaoBandeira === 'ELO_AMEX') {
+      return this.cartaoModalidade === 'DEBITO' ? 2.58 : 4.91;
+    }
+    return this.cartaoModalidade === 'DEBITO' ? 1.37 : 3.15;
+  }
+
+  taxaCartaoValor(): number {
+    const base = this.valorBaseCartao();
+    if (base <= 0) return 0;
+    return this.moeda((base * this.taxaCartaoPercentual()) / 100);
   }
 
   alternarPagamentoDividido(): void {
@@ -1017,6 +1060,9 @@ export class PdvComponent implements OnInit, OnDestroy {
     this.clienteAberto.set(false);
     this.pagamentoDividido.set(false);
     this.zerarDivisaoPagamento();
+    this.cartaoModalidade = 'CREDITO';
+    this.cartaoBandeira = 'VISA_MASTER';
+    this.cartaoNitro = false;
   }
 
   /** Total exibido no botão confirmar (carrinho ou pedido pendente). */
@@ -1115,16 +1161,31 @@ export class PdvComponent implements OnInit, OnDestroy {
       });
       return;
     }
+    if (this.usaCartao() && !this.cartaoModalidade) {
+      this.snack.open('No cartão, escolha débito ou crédito.', 'OK', { duration: 3500 });
+      return;
+    }
     const totalAtual = this.totalPedido();
     const descontoAtual = this.desconto();
     const adicionalAtual = this.valorAdicional();
+    const cartaoCampos = this.usaCartao()
+      ? {
+          cartaoModalidade: this.cartaoModalidade,
+          cartaoBandeira: this.cartaoBandeira,
+          cartaoNitro: this.cartaoNitro,
+        }
+      : {};
     const pagamentos = this.pagamentoDividido()
       ? [
           this.valorPix > 0
             ? { formaPagamento: 'PIX' as const, valor: this.valorPix }
             : null,
           this.valorCartao > 0
-            ? { formaPagamento: 'CARTAO' as const, valor: this.valorCartao }
+            ? {
+                formaPagamento: 'CARTAO' as const,
+                valor: this.valorCartao,
+                ...cartaoCampos,
+              }
             : null,
           this.valorDinheiro > 0
             ? {
@@ -1147,6 +1208,7 @@ export class PdvComponent implements OnInit, OnDestroy {
       taxaEntrega: this.tipo() === 'ENTREGA' ? Number(this.taxaEntrega() || 0) : 0,
       desconto: descontoAtual,
       valorAdicional: adicionalAtual,
+      ...(!this.pagamentoDividido() && this.formaPagamento === 'CARTAO' ? cartaoCampos : {}),
       entregadorNome: this.entregadorNome || null,
       itens: this.carrinho().map((l) =>
         l.isCombo

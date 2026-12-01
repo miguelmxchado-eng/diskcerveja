@@ -1096,6 +1096,14 @@
   }
 }
 
+.hist-taxa {
+  display: block;
+  margin-top: 2px;
+  font: 600 0.72rem/1.2 'Inter', sans-serif;
+  color: #b54708;
+  white-space: nowrap;
+}
+
 .hist-detail-row td {
   padding: 0 !important;
   background: #fcfaf6;
