@@ -2,239 +2,99 @@
   <header class="em-page__head dash__head">
     <div>
       <p class="em-page__eyebrow">Hoje</p>
-      <h1 class="em-page__title">Painel do dia</h1>
-      <p class="em-page__subtitle">Vendas, caixa e o que precisa de atenção agora.</p>
+      <h1 class="em-page__title">Início</h1>
+      <p class="em-page__subtitle">Como estão as vendas agora.</p>
     </div>
-    <div class="dash__date">{{ today }}</div>
+    <div class="dash__head-aside">
+      <div class="dash__date">{{ today }}</div>
+      <a routerLink="/pdv" class="em-btn em-btn--gold">
+        <mat-icon>point_of_sale</mat-icon>
+        Nova venda
+      </a>
+    </div>
   </header>
 
-  <div class="em-page__actions dash__quick">
-    <a routerLink="/pdv" class="em-btn em-btn--gold">
-      <mat-icon>point_of_sale</mat-icon>
-      Nova venda
-    </a>
-    <a routerLink="/caixa" class="em-btn em-btn--ghost">
-      <mat-icon>lock_open</mat-icon>
-      Abrir caixa
-    </a>
-    <a routerLink="/estoque" class="em-btn em-btn--ghost">
-      <mat-icon>inventory_2</mat-icon>
-      Movimentar estoque
-    </a>
-  </div>
-
   @if (loading()) {
-    <div class="dash__loading">Carregando painel…</div>
+    <div class="dash__loading">Carregando…</div>
   } @else if (error()) {
     <div class="em-card dash__error" role="alert">
       <div class="em-card__body">
-        <h2 class="em-page__title" style="font-size:1.1rem">Não foi possível carregar o painel</h2>
+        <h2 class="em-page__title" style="font-size: 1.1rem">Não foi possível carregar</h2>
         <p class="em-page__subtitle">{{ error() }}</p>
         <button type="button" class="em-btn em-btn--gold" (click)="reload()">Tentar novamente</button>
       </div>
     </div>
   } @else {
   @if (data(); as d) {
-    <div class="em-kpi-row">
-      <div class="em-kpi">
-        <span class="em-kpi__ico"><mat-icon>payments</mat-icon></span>
-        <div>
-          <p class="em-kpi__value">R$ {{ d.vendasHoje | number: '1.2-2' }}</p>
-          <p class="em-kpi__label">
-            Vendas de hoje
-            @if (variacaoHoje(); as v) {
-              <span class="dash-kpi-delta" [class.is-up]="v.up" [class.is-down]="!v.up">{{ v.label }}</span>
-            }
-          </p>
-        </div>
-      </div>
-      <div class="em-kpi">
-        <span class="em-kpi__ico"><mat-icon>shopping_bag</mat-icon></span>
-        <div>
-          <p class="em-kpi__value">{{ pedidosHoje() }}</p>
-          <p class="em-kpi__label">Pedidos</p>
-        </div>
-      </div>
-      <div class="em-kpi">
-        <span class="em-kpi__ico"><mat-icon>pending_actions</mat-icon></span>
-        <div>
-          <p class="em-kpi__value">{{ d.pedidosEmAndamento }}</p>
-          <p class="em-kpi__label">Em andamento</p>
-        </div>
-      </div>
-      <div class="em-kpi" [class.em-kpi--alert]="d.produtosBaixoEstoque > 0">
-        <span class="em-kpi__ico"><mat-icon>warning_amber</mat-icon></span>
-        <div>
-          <p class="em-kpi__value">{{ d.produtosBaixoEstoque }}</p>
-          <p class="em-kpi__label">Estoque baixo</p>
-        </div>
-      </div>
-    </div>
-
-    <div class="dash__grid">
-      <div class="em-card">
-        <div class="em-card__head">
-          <h2 class="em-card__title">Caixa</h2>
-          <span class="em-badge" [class.em-badge--ok]="d.caixa.caixaAberto" [class.em-badge--danger]="!d.caixa.caixaAberto">
-            {{ d.caixa.caixaAberto ? 'Aberto' : 'Fechado' }}
-          </span>
-        </div>
-        <div class="em-card__body">
-          <div class="dash-meta">
-            <div>
-              <span>Saldo inicial</span>
-              <strong>R$ {{ d.caixa.valorAbertura | number: '1.2-2' }}</strong>
-            </div>
-            <div>
-              <span>Vendas</span>
-              <strong>R$ {{ d.vendasHoje | number: '1.2-2' }}</strong>
-            </div>
-            <div>
-              <span>Saldo previsto</span>
-              <strong class="dash-meta__highlight">R$ {{ d.caixa.saldoPrevisto | number: '1.2-2' }}</strong>
-            </div>
-            <div>
-              <span>Cancelamentos</span>
-              <strong>{{ d.cancelamentosHoje }}</strong>
-            </div>
-          </div>
-
-          <p class="dash-section-label">Formas de pagamento</p>
-          <div class="dash-pay">
-            @for (p of paymentRows(); track p.nome) {
-              <div class="dash-pay__row">
-                <div class="dash-pay__top">
-                  <span class="dash-pay__name">
-                    <span class="dash-pay__dot" [attr.data-pay]="p.key"></span>
-                    {{ p.nome }}
-                  </span>
-                  <span class="dash-pay__amt">R$ {{ p.valor | number: '1.2-2' }} · {{ p.pct }}%</span>
-                </div>
-                <div class="em-progress em-progress--lg">
-                  <span [style.width.%]="p.pct" [attr.data-pay]="p.key"></span>
-                </div>
-              </div>
-            } @empty {
-              <p class="em-page__subtitle">Sem vendas registradas hoje.</p>
-            }
-          </div>
-
-          <a routerLink="/caixa" class="em-btn em-btn--gold-outline dash__cta">Ver caixa</a>
-        </div>
-      </div>
-
-      <div class="em-card">
-        <div class="em-card__head">
-          <h2 class="em-card__title">Resumo operacional</h2>
-        </div>
-        <div class="em-card__body">
-          <div class="dash-summary">
-            <div>
-              <strong>{{ d.pedidosEmAndamento }}</strong>
-              <span>Em andamento</span>
-            </div>
-            <div>
-              <strong class="is-warn">{{ d.pedidosAtrasados }}</strong>
-              <span>Atrasado</span>
-            </div>
-            <div>
-              <strong class="is-ok">{{ entreguesHoje() }}</strong>
-              <span>Entregues</span>
-            </div>
-            <div>
-              <strong>R$ {{ d.vendasHoje | number: '1.2-2' }}</strong>
-              <span>Vendas hoje</span>
-            </div>
-          </div>
-
-          <p class="dash-section-label">Pedidos recentes</p>
-          <ul class="dash-orders">
-            @for (o of recentes(); track o.id) {
-              <li>
-                <div>
-                  <strong>#{{ o.id }}</strong>
-                  <span>{{ o.linha }}</span>
-                </div>
-                <span class="em-badge" [class]="o.statusClass">{{ o.status }}</span>
-              </li>
-            } @empty {
-              <li class="dash-orders__empty">Nenhum pedido recente.</li>
-            }
-          </ul>
-        </div>
-      </div>
-
-      <div class="em-card dash__side">
-        <div class="em-card__head">
-          <h2 class="em-card__title">Estoque crítico</h2>
-          <span class="em-badge em-badge--danger">{{ d.produtosBaixoEstoque }}</span>
-        </div>
-        <div class="em-card__body">
-          <ul class="dash-crit">
-            @for (c of criticos(); track c.nome) {
-              <li [class.is-zero]="c.zerado">
-                <img [src]="c.foto" [alt]="c.nome" width="44" height="44" />
-                <div>
-                  <strong>{{ c.nome }}</strong>
-                  <span>{{ c.qtd }}</span>
-                </div>
-              </li>
-            } @empty {
-              <li class="dash-orders__empty">Nenhum alerta crítico.</li>
-            }
-          </ul>
-        </div>
-        <div class="em-card__foot">
-          <a routerLink="/estoque" class="em-link">Ver todos os {{ d.produtosBaixoEstoque }} alertas →</a>
-        </div>
-      </div>
+    <div class="dash-hero-kpis">
+      <article class="dash-hero-kpi dash-hero-kpi--main">
+        <p class="dash-hero-kpi__label">Vendas de hoje</p>
+        <p class="dash-hero-kpi__value">R$ {{ d.vendasHoje | number: '1.2-2' }}</p>
+        @if (variacaoHoje(); as v) {
+          <p class="dash-hero-kpi__delta" [class.is-up]="v.up" [class.is-down]="!v.up">{{ v.label }}</p>
+        } @else {
+          <p class="dash-hero-kpi__hint">comparado com ontem quando houver base</p>
+        }
+      </article>
+      <article class="dash-hero-kpi">
+        <p class="dash-hero-kpi__label">Em andamento</p>
+        <p class="dash-hero-kpi__value">{{ d.pedidosEmAndamento }}</p>
+        <p class="dash-hero-kpi__hint">pedidos abertos agora</p>
+      </article>
+      <article class="dash-hero-kpi">
+        <p class="dash-hero-kpi__label">Cancelamentos</p>
+        <p class="dash-hero-kpi__value">{{ d.cancelamentosHoje }}</p>
+        <p class="dash-hero-kpi__hint">hoje</p>
+      </article>
     </div>
 
     @if (comparacao(); as cmp) {
-      <div class="em-card dash__cmp">
-        <div class="em-card__head">
+      <section class="dash-panel dash-panel--cmp">
+        <header class="dash-panel__head">
           <div>
-            <h2 class="em-card__title">{{ capitalizar(cmp.diaSemana) }} · até agora</h2>
-            <p class="dash__chart-sub">
-              Compara hoje com {{ capitalizar(cmp.diaSemana) }} passado, até {{ cmp.horarioCorte }}
+            <h2 class="dash-panel__title">{{ capitalizar(cmp.diaSemana) }} · até agora</h2>
+            <p class="dash-panel__sub">
+              Hoje vs {{ capitalizar(cmp.diaSemana) }} passado, até {{ cmp.horarioCorte }}
             </p>
           </div>
-        </div>
-        <div class="em-card__body">
-          <div class="dash-cmp-kpis">
-            <article class="dash-cmp-kpi dash-cmp-kpi--hoje">
-              <span class="dash-cmp-kpi__label">Hoje</span>
-              <strong>R$ {{ cmp.vendasHojeAteAgora | number: '1.2-2' }}</strong>
-              <span class="dash-cmp-kpi__hint">{{ cmp.dataHoje }} · até {{ cmp.horarioCorte }}</span>
-            </article>
-            <article class="dash-cmp-kpi">
-              <span class="dash-cmp-kpi__label">{{ capitalizar(cmp.diaSemana) }} passado</span>
-              <strong>R$ {{ cmp.vendasSemanaPassadaAteAgora | number: '1.2-2' }}</strong>
-              <span class="dash-cmp-kpi__hint">{{ cmp.dataSemanaPassada }} · até {{ cmp.horarioCorte }}</span>
-            </article>
-            <article class="dash-cmp-kpi dash-cmp-kpi--delta" [class.is-up]="comparacaoDelta()?.up" [class.is-down]="comparacaoDelta() && !comparacaoDelta()!.up">
-              <span class="dash-cmp-kpi__label">Diferença</span>
-              @if (comparacaoDelta(); as delta) {
-                <strong>{{ delta.diff >= 0 ? '+' : '−' }} R$ {{ (delta.diff < 0 ? -delta.diff : delta.diff) | number: '1.2-2' }}</strong>
-                <span class="dash-cmp-kpi__hint">{{ delta.pctLabel }}</span>
-              } @else {
-                <strong>—</strong>
-                <span class="dash-cmp-kpi__hint">sem base para comparar</span>
-              }
-            </article>
-          </div>
-
-          @if (cmp.porHora.length) {
-            <p class="dash-section-label">Faturamento acumulado por hora</p>
+          @if (comparacaoDelta(); as delta) {
             <div
-              class="dash-cmp-chart"
-              role="img"
-              [attr.aria-label]="'Comparação de faturamento com ' + cmp.diaSemana + ' passado'"
-              (mouseleave)="comparacaoHover.set(null)"
+              class="dash-panel__badge"
+              [class.is-up]="delta.up"
+              [class.is-down]="!delta.up"
             >
+              {{ delta.diff >= 0 ? '+' : '−' }}R$
+              {{ (delta.diff < 0 ? -delta.diff : delta.diff) | number: '1.2-2' }}
+              <span>{{ delta.pctLabel }}</span>
+            </div>
+          }
+        </header>
+
+        <div class="dash-cmp-strip">
+          <div class="dash-cmp-strip__item dash-cmp-strip__item--hoje">
+            <span>Hoje</span>
+            <strong>R$ {{ cmp.vendasHojeAteAgora | number: '1.2-2' }}</strong>
+          </div>
+          <div class="dash-cmp-strip__item">
+            <span>{{ capitalizar(cmp.diaSemana) }} passado</span>
+            <strong>R$ {{ cmp.vendasSemanaPassadaAteAgora | number: '1.2-2' }}</strong>
+          </div>
+        </div>
+
+        @if (cmp.porHora.length) {
+          <div
+            class="dash-bars dash-bars--pair"
+            role="img"
+            [attr.aria-label]="'Comparação de faturamento com ' + cmp.diaSemana + ' passado'"
+            (mouseleave)="comparacaoHover.set(null)"
+          >
+            <div class="dash-bars__grid" aria-hidden="true">
+              <span></span><span></span><span></span><span></span>
+            </div>
+            <div class="dash-bars__plot">
               @for (p of cmp.porHora; track p.hora; let i = $index) {
                 <div
-                  class="dash-cmp-chart__col"
+                  class="dash-bars__col"
                   [class.is-active]="comparacaoHover() === i"
                   [class.is-dim]="comparacaoHover() !== null && comparacaoHover() !== i"
                   (mouseenter)="comparacaoHover.set(i)"
@@ -242,74 +102,115 @@
                   (focus)="comparacaoHover.set(i)"
                 >
                   @if (comparacaoHover() === i) {
-                    <div class="dash-cmp-chart__tip">
-                      <div class="dash-cmp-chart__tip-title">Até {{ p.rotulo }}</div>
-                      <div>Hoje: R$ {{ p.hojeAcumulado | number: '1.2-2' }}</div>
-                      <div>Semana passada: R$ {{ p.semanaPassadaAcumulado | number: '1.2-2' }}</div>
+                    <div class="dash-bars__tip">
+                      <div class="dash-bars__tip-title">Até {{ p.rotulo }}</div>
+                      <div class="dash-bars__tip-row">
+                        <i class="dash-bars__dot dash-bars__dot--hoje"></i>
+                        Hoje · R$ {{ p.hojeAcumulado | number: '1.2-2' }}
+                      </div>
+                      <div class="dash-bars__tip-row">
+                        <i class="dash-bars__dot dash-bars__dot--ant"></i>
+                        Semana passada · R$ {{ p.semanaPassadaAcumulado | number: '1.2-2' }}
+                      </div>
                     </div>
                   }
-                  <div class="dash-cmp-chart__pair">
-                    <span
-                      class="dash-cmp-chart__bar dash-cmp-chart__bar--hoje"
-                      [style.height.%]="comparacaoBarHeight(p.hojeAcumulado)"
-                      [style.animation-delay]="i * 30 + 'ms'"
-                    ></span>
-                    <span
-                      class="dash-cmp-chart__bar dash-cmp-chart__bar--ant"
-                      [style.height.%]="comparacaoBarHeight(p.semanaPassadaAcumulado)"
-                      [style.animation-delay]="i * 30 + 40 + 'ms'"
-                    ></span>
+                  <div class="dash-bars__track">
+                    <div class="dash-bars__pair">
+                      <span
+                        class="dash-bars__bar dash-bars__bar--hoje"
+                        [style.height.%]="comparacaoBarHeight(p.hojeAcumulado)"
+                        [style.animation-delay]="i * 28 + 'ms'"
+                      ></span>
+                      <span
+                        class="dash-bars__bar dash-bars__bar--ant"
+                        [style.height.%]="comparacaoBarHeight(p.semanaPassadaAcumulado)"
+                        [style.animation-delay]="i * 28 + 36 + 'ms'"
+                      ></span>
+                    </div>
                   </div>
-                  <span class="dash-cmp-chart__label">{{ p.rotulo }}</span>
+                  <span class="dash-bars__label">{{ p.rotulo }}</span>
                 </div>
               }
             </div>
-            <div class="dash-cmp-legend">
-              <span><i class="dash-cmp-legend__swatch dash-cmp-legend__swatch--hoje"></i> Hoje</span>
-              <span><i class="dash-cmp-legend__swatch dash-cmp-legend__swatch--ant"></i> {{ capitalizar(cmp.diaSemana) }} passado</span>
-              @if (cmp.vendasSemanaPassadaDiaTodo > 0) {
-                <span class="dash-cmp-legend__muted">
-                  Semana passada fechou o dia em R$ {{ cmp.vendasSemanaPassadaDiaTodo | number: '1.2-2' }}
-                </span>
-              }
-            </div>
-          }
-        </div>
-      </div>
+          </div>
+          <div class="dash-bars__legend">
+            <span><i class="dash-bars__dot dash-bars__dot--hoje"></i> Hoje</span>
+            <span
+              ><i class="dash-bars__dot dash-bars__dot--ant"></i>
+              {{ capitalizar(cmp.diaSemana) }} passado</span
+            >
+            @if (cmp.vendasSemanaPassadaDiaTodo > 0) {
+              <span class="dash-bars__legend-muted">
+                Semana passada fechou em R$ {{ cmp.vendasSemanaPassadaDiaTodo | number: '1.2-2' }}
+              </span>
+            }
+          </div>
+        }
+      </section>
     }
 
-    <div class="em-card dash__chart">
-      <div class="em-card__head dash__chart-head">
+    <section class="dash-panel dash-panel--chart">
+      <header class="dash-panel__head">
         <div>
-          <h2 class="em-card__title">Faturamento</h2>
-          <p class="dash__chart-sub">
-            Total do período:
+          <h2 class="dash-panel__title">Faturamento</h2>
+          <p class="dash-panel__sub">
+            {{ chartTabLabel() }} ·
             <strong>R$ {{ chartTotal() | number: '1.2-2' }}</strong>
           </p>
         </div>
-        <div class="dash-chips" role="tablist" aria-label="Período do gráfico">
-          <button type="button" class="em-chip" [class.em-chip--active]="chartTab() === 'daily'" (click)="setChartTab('daily')" role="tab" [attr.aria-selected]="chartTab() === 'daily'">Diário</button>
-          <button type="button" class="em-chip" [class.em-chip--active]="chartTab() === 'weekly'" (click)="setChartTab('weekly')" role="tab" [attr.aria-selected]="chartTab() === 'weekly'">Semanal</button>
-          <button type="button" class="em-chip" [class.em-chip--active]="chartTab() === 'monthly'" (click)="setChartTab('monthly')" role="tab" [attr.aria-selected]="chartTab() === 'monthly'">Mensal</button>
-        </div>
-      </div>
-      <div class="em-card__body dash__chart-body">
-        @if (chartSeries().length === 0) {
-          <p class="em-page__subtitle">Sem dados de faturamento neste período.</p>
-        } @else {
-          <div
-            class="dash-chart"
-            role="img"
-            [attr.aria-label]="'Gráfico de faturamento ' + chartTabLabel()"
-            (mouseleave)="chartHover.set(null)"
+        <div class="dash-tabs" role="tablist" aria-label="Período do gráfico">
+          <button
+            type="button"
+            [class.is-on]="chartTab() === 'daily'"
+            (click)="setChartTab('daily')"
+            role="tab"
+            [attr.aria-selected]="chartTab() === 'daily'"
           >
-            <div class="dash-chart__grid" aria-hidden="true">
+            Diário
+          </button>
+          <button
+            type="button"
+            [class.is-on]="chartTab() === 'weekly'"
+            (click)="setChartTab('weekly')"
+            role="tab"
+            [attr.aria-selected]="chartTab() === 'weekly'"
+          >
+            Semanal
+          </button>
+          <button
+            type="button"
+            [class.is-on]="chartTab() === 'monthly'"
+            (click)="setChartTab('monthly')"
+            role="tab"
+            [attr.aria-selected]="chartTab() === 'monthly'"
+          >
+            Mensal
+          </button>
+        </div>
+      </header>
+
+      @if (chartSeries().length === 0) {
+        <p class="dash-panel__empty">Sem dados de faturamento neste período.</p>
+      } @else {
+        <div
+          class="dash-bars"
+          role="img"
+          [attr.aria-label]="'Gráfico de faturamento ' + chartTabLabel()"
+          (mouseleave)="chartHover.set(null)"
+        >
+          <div class="dash-bars__yscale" aria-hidden="true">
+            <span>{{ formatShortMoney(chartMax()) }}</span>
+            <span>{{ formatShortMoney(chartMax() / 2) }}</span>
+            <span>0</span>
+          </div>
+          <div class="dash-bars__stage">
+            <div class="dash-bars__grid" aria-hidden="true">
               <span></span><span></span><span></span><span></span>
             </div>
-            <div class="dash-chart__plot">
+            <div class="dash-bars__plot">
               @for (p of chartSeries(); track p.rotulo; let i = $index) {
                 <div
-                  class="dash-chart__col"
+                  class="dash-bars__col"
                   [class.is-peak]="isPeak(p.vendas)"
                   [class.is-active]="chartHover() === i"
                   [class.is-dim]="chartHover() !== null && chartHover() !== i"
@@ -318,37 +219,36 @@
                   tabindex="0"
                 >
                   @if (chartHover() === i) {
-                    <div class="dash-chart__tip">
-                      <div class="dash-chart__tip-title">{{ p.rotuloCompleto || p.rotulo }}</div>
-                      <div class="dash-chart__tip-val">R$ {{ p.vendas | number: '1.2-2' }}</div>
+                    <div class="dash-bars__tip">
+                      <div class="dash-bars__tip-title">{{ p.rotuloCompleto || p.rotulo }}</div>
+                      <div class="dash-bars__tip-val">R$ {{ p.vendas | number: '1.2-2' }}</div>
                       @if (p.cancelamentos > 0) {
-                        <div class="dash-chart__tip-muted">{{ p.cancelamentos }} cancelamento(s)</div>
+                        <div class="dash-bars__tip-muted">{{ p.cancelamentos }} cancelamento(s)</div>
                       }
                     </div>
                   }
-
-                  <div class="dash-chart__track">
-                    <span class="dash-chart__val" [class.is-visible]="shouldShowValue(p.vendas, i)">
+                  <div class="dash-bars__track">
+                    <span class="dash-bars__val" [class.is-visible]="shouldShowValue(p.vendas, i)">
                       {{ formatShortMoney(p.vendas) }}
                     </span>
-                    <div
-                      class="dash-chart__bar"
+                    <span
+                      class="dash-bars__bar"
                       [style.height.%]="barHeight(p.vendas)"
                       [style.animation-delay]="i * 40 + 'ms'"
-                    ></div>
+                    ></span>
                   </div>
-                  <span class="dash-chart__label">{{ shortLabel(p.rotulo) }}</span>
+                  <span class="dash-bars__label">{{ shortLabel(p.rotulo) }}</span>
                 </div>
               }
             </div>
           </div>
-          <div class="dash-chart__legend">
-            <span><i class="dash-chart__legend-swatch"></i> Faturamento (R$)</span>
-            <span class="dash-chart__legend-hint">Passe o mouse na barra para ver o valor</span>
-          </div>
-        }
-      </div>
-    </div>
+        </div>
+        <div class="dash-bars__legend">
+          <span><i class="dash-bars__dot dash-bars__dot--hoje"></i> Faturamento</span>
+          <span class="dash-bars__legend-muted">Passe o mouse na barra para o detalhe</span>
+        </div>
+      }
+    </section>
   }
   }
 </div>

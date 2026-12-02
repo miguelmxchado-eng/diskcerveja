@@ -5,23 +5,8 @@ import { MatIconModule } from '@angular/material/icon';
 import { DecimalPipe } from '@angular/common';
 import { environment } from '../../../environments/environment';
 import { DashboardResponse } from '../../core/models';
-import { produtoFotoUrl } from '../../shared/produto-foto';
 
 type ChartTab = 'daily' | 'weekly' | 'monthly';
-
-interface PedidoRecenteUi {
-  id: number;
-  linha: string;
-  status: string;
-  statusClass: string;
-}
-
-interface CriticoUi {
-  nome: string;
-  qtd: string;
-  foto: string;
-  zerado: boolean;
-}
 
 @Component({
   selector: 'app-dashboard',
@@ -31,14 +16,12 @@ interface CriticoUi {
   styleUrl: './dashboard.component.scss',
 })
 export class DashboardComponent implements OnInit {
-  readonly apiBase = environment.apiUrl;
   readonly loading = signal(true);
   readonly data = signal<DashboardResponse | null>(null);
   readonly error = signal<string | null>(null);
   readonly chartTab = signal<ChartTab>('daily');
   readonly chartHover = signal<number | null>(null);
-  readonly recentes = signal<PedidoRecenteUi[]>([]);
-  readonly criticos = signal<CriticoUi[]>([]);
+  readonly comparacaoHover = signal<number | null>(null);
 
   readonly today = new Date().toLocaleDateString('pt-BR', {
     weekday: 'long',
@@ -65,35 +48,6 @@ export class DashboardComponent implements OnInit {
   readonly chartTotal = computed(() =>
     this.chartSeries().reduce((acc, s) => acc + (Number(s.vendas) || 0), 0),
   );
-
-  readonly paymentRows = computed(() => {
-    const map = this.data()?.caixa?.vendasPorFormaPagamento ?? {};
-    const entries = Object.entries(map)
-      .map(([k, v]) => ({ key: k, value: Number(v) || 0 }))
-      .filter((e) => e.value > 0);
-    const total = entries.reduce((a, e) => a + e.value, 0) || 1;
-    return entries
-      .sort((a, b) => b.value - a.value)
-      .map((e) => ({
-        key: this.payKey(e.key),
-        nome: this.labelPagamento(e.key),
-        valor: e.value,
-        pct: Math.round((e.value / total) * 100),
-      }));
-  });
-
-  readonly pedidosHoje = computed(() => {
-    const n = this.recentes().length;
-    const d = this.data();
-    if (!d) return n;
-    return Math.max(n, d.pedidosEmAndamento + (d.cancelamentosHoje || 0));
-  });
-
-  readonly entreguesHoje = computed(() => {
-    const d = this.data();
-    if (!d) return 0;
-    return Math.max(0, this.pedidosHoje() - d.pedidosEmAndamento);
-  });
 
   readonly variacaoHoje = computed(() => {
     const d = this.data();
@@ -135,8 +89,6 @@ export class DashboardComponent implements OnInit {
     return max;
   });
 
-  readonly comparacaoHover = signal<number | null>(null);
-
   constructor(private readonly http: HttpClient) {}
 
   ngOnInit(): void {
@@ -157,8 +109,6 @@ export class DashboardComponent implements OnInit {
         this.error.set(this.messageForError(err));
       },
     });
-    this.loadRecentes();
-    this.loadCriticos();
   }
 
   setChartTab(t: ChartTab): void {
@@ -169,22 +119,22 @@ export class DashboardComponent implements OnInit {
   chartTabLabel(): string {
     switch (this.chartTab()) {
       case 'daily':
-        return 'últimos 7 dias';
+        return 'Últimos 7 dias';
       case 'weekly':
-        return 'últimas 8 semanas';
+        return 'Últimas 8 semanas';
       default:
-        return 'últimos meses';
+        return 'Últimos meses';
     }
   }
 
   barHeight(vendas: number): number {
-    if (!vendas) return 3;
-    return Math.max(8, Math.round((vendas / this.chartMax()) * 100));
+    if (!vendas) return 4;
+    return Math.max(10, Math.round((vendas / this.chartMax()) * 100));
   }
 
   comparacaoBarHeight(valor: number): number {
-    if (!valor) return 2;
-    return Math.max(4, Math.round((valor / this.comparacaoMax()) * 100));
+    if (!valor) return 3;
+    return Math.max(6, Math.round((valor / this.comparacaoMax()) * 100));
   }
 
   capitalizar(s: string): string {
@@ -236,105 +186,6 @@ export class DashboardComponent implements OnInit {
     if (map[r]) return map[r];
     if (r.length <= 6) return rotulo;
     return rotulo.slice(0, 3);
-  }
-
-  statusBadge(status: string): string {
-    const s = (status || '').toUpperCase();
-    if (s === 'ENTREGUE' || s === 'CONCLUIDO') return 'em-badge--ok';
-    if (s === 'EM_ROTA' || s === 'SAIU_ENTREGA') return 'em-badge--warn';
-    if (s === 'CANCELADO') return 'em-badge--danger';
-    if (s === 'PREPARANDO' || s === 'CONFIRMADO' || s === 'PENDENTE' || s === 'ABERTO' || s === 'EM_PREPARO') {
-      return 'em-badge--gold';
-    }
-    return 'em-badge--neutral';
-  }
-
-  labelStatus(status: string): string {
-    const map: Record<string, string> = {
-      ENTREGUE: 'Entregue',
-      CONCLUIDO: 'Concluído',
-      EM_ROTA: 'Em rota',
-      SAIU_ENTREGA: 'Em rota',
-      PREPARANDO: 'Preparando',
-      EM_PREPARO: 'Preparando',
-      CONFIRMADO: 'Preparando',
-      PENDENTE: 'Preparando',
-      ABERTO: 'Aberto',
-      CANCELADO: 'Cancelado',
-    };
-    return map[(status || '').toUpperCase()] ?? status;
-  }
-
-  private loadRecentes(): void {
-    this.http.get<any[]>(`${environment.apiUrl}/api/pedidos`).subscribe({
-      next: (list) => {
-        const rows = (list ?? []).slice(0, 3).map((p) => {
-          const tipo = p.tipo === 'ENTREGA' || p.tipo === 'DELIVERY' ? 'Delivery' : 'Balcão';
-          const cliente = ((p.clienteNome as string) || '').trim();
-          const linha =
-            !cliente || cliente.toLowerCase() === tipo.toLowerCase()
-              ? tipo
-              : `${cliente} · ${tipo}`;
-          return {
-            id: p.id as number,
-            linha,
-            status: this.labelStatus(p.status),
-            statusClass: this.statusBadge(p.status),
-          };
-        });
-        this.recentes.set(rows);
-      },
-      error: () => this.recentes.set([]),
-    });
-  }
-
-  private loadCriticos(): void {
-    this.http.get<any[]>(`${environment.apiUrl}/api/estoque/baixo`).subscribe({
-      next: (list) => {
-        this.criticos.set(
-          (list ?? []).slice(0, 3).map((p) => this.toCritico(p)),
-        );
-      },
-      error: () => {
-        this.http.get<any[]>(`${environment.apiUrl}/api/produtos`).subscribe({
-          next: (prods) => {
-            const baixo = (prods ?? [])
-              .filter((p) => p.ativo && p.estoqueAtual <= p.estoqueMinimo)
-              .slice(0, 3);
-            this.criticos.set(baixo.map((p) => this.toCritico(p)));
-          },
-          error: () => this.criticos.set([]),
-        });
-      },
-    });
-  }
-
-  private toCritico(p: any): CriticoUi {
-    const q = Number(p.estoqueAtual) || 0;
-    return {
-      nome: p.nome as string,
-      qtd: `${q} ${q === 1 ? 'unidade' : 'unidades'}`,
-      foto: produtoFotoUrl(p.nome, p.categoria),
-      zerado: q <= 0,
-    };
-  }
-
-  private payKey(k: string): string {
-    const u = k.toUpperCase();
-    if (u.includes('PIX')) return 'pix';
-    if (u.includes('CARTAO') || u.includes('CARTÃO') || u.includes('CREDITO') || u.includes('DEBITO')) {
-      return 'cartao';
-    }
-    if (u.includes('DINHEIRO') || u.includes('CASH')) return 'dinheiro';
-    return 'outro';
-  }
-
-  private labelPagamento(k: string): string {
-    const key = this.payKey(k);
-    if (key === 'pix') return 'PIX';
-    if (key === 'cartao') return 'Cartão';
-    if (key === 'dinheiro') return 'Dinheiro';
-    return k;
   }
 
   private messageForError(err: HttpErrorResponse): string {
