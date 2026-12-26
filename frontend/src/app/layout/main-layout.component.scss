@@ -739,6 +739,19 @@
 }
 
 @media (max-width: 900px) {
+  .erp-shell--pdv {
+    --erp-header-height: 56px;
+
+    .erp-top-title small,
+    .erp-notification {
+      display: none;
+    }
+
+    .content-body {
+      margin-left: 0;
+    }
+  }
+
   .nav-header,
   .dlabnav {
     transform: translateX(calc(-1 * var(--erp-sidebar-width)));

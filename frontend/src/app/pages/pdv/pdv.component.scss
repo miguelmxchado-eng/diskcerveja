@@ -1429,3 +1429,255 @@
     flex: 1 1 100%;
   }
 }
+
+/* ——— Celular: anotar pedido enquanto o cliente fala ——— */
+.pdv-mobile-dock {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .pdv {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  .pdv-catalog {
+    flex: 1;
+    width: 100%;
+    padding: 12px 12px 0;
+  }
+
+  .pdv-caixa-banner {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+
+    .pdv-btn {
+      width: 100%;
+    }
+  }
+
+  .pdv--pedido .pdv-catalog {
+    display: none;
+  }
+
+  .pdv-cart {
+    display: none;
+    border-left: 0;
+  }
+
+  .pdv--pedido .pdv-cart {
+    display: flex;
+    flex: 1;
+  }
+
+  .pdv-search-row {
+    gap: 8px;
+  }
+
+  .pdv-search {
+    flex: 1 1 auto;
+    min-height: 48px;
+  }
+
+  .pdv-btn {
+    height: 48px;
+    padding: 0 12px;
+  }
+
+  .pdv-btn--desktop-only {
+    display: none;
+  }
+
+  .pdv-search-row .pdv-btn--ghost {
+    flex: 0 0 auto;
+    font-size: 0;
+    width: 48px;
+    padding: 0;
+
+    mat-icon {
+      font-size: 22px;
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  .pdv-filters {
+    margin-top: 10px;
+  }
+
+  .pdv-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    width: 100%;
+  }
+
+  .pdv-chip {
+    flex-shrink: 0;
+    height: 38px;
+  }
+
+  .pdv-products {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 10px;
+    padding-bottom: 12px;
+  }
+
+  .pdv-card {
+    display: grid;
+    grid-template-columns: 56px minmax(0, 1fr) auto;
+    min-height: 72px;
+    align-items: center;
+    gap: 0 8px;
+    padding: 8px;
+    overflow: visible;
+  }
+
+  .pdv-card__media {
+    width: 56px;
+    height: 56px;
+    min-height: 0;
+    padding: 0;
+    border-radius: 8px;
+    overflow: hidden;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  .pdv-card__body {
+    padding: 0;
+    min-width: 0;
+  }
+
+  .pdv-card__name {
+    font-size: 0.92rem;
+    line-height: 1.25;
+  }
+
+  .pdv-card__cat,
+  .pdv-card__stock-row,
+  .pdv-card__price-un {
+    display: none;
+  }
+
+  .pdv-card__foot {
+    padding: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pdv-card__price {
+    font-size: 0.92rem;
+    white-space: nowrap;
+  }
+
+  .pdv-card__add {
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+  }
+
+  .pdv-card__fav {
+    display: none;
+  }
+
+  .pdv-mobile-dock {
+    display: grid;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    background: #f7f3eb;
+    border-top: 1px solid #e7e1d7;
+  }
+
+  .pdv-mobile-note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 0 12px;
+    border: 1px solid #e1c65d;
+    border-radius: 8px;
+    background: #fffdf6;
+
+    mat-icon {
+      color: #b98d00;
+      flex-shrink: 0;
+    }
+
+    input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      font: 600 0.92rem/1.2 'Inter', sans-serif;
+      color: #171717;
+
+      &::placeholder {
+        color: #98a2b3;
+        font-weight: 500;
+      }
+    }
+  }
+
+  .pdv-mobile-dock__cart {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 10px;
+    background: #171717;
+    color: #f7f3eb;
+    cursor: pointer;
+    text-align: left;
+
+    span {
+      font: 700 0.82rem/1 'Inter', sans-serif;
+      opacity: 0.8;
+    }
+
+    strong {
+      font: 800 1.05rem/1 'Inter', sans-serif;
+      color: #e8c547;
+      justify-self: end;
+    }
+
+    em {
+      font: 800 0.82rem/1 'Inter', sans-serif;
+      font-style: normal;
+      color: #d2a410;
+    }
+  }
+
+  .pdv-cart__head {
+    padding: 12px;
+    gap: 8px;
+  }
+
+  .pdv-cart__title {
+    flex: 1;
+  }
+
+  .pdv-qty button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .pdv-confirm {
+    min-height: 52px;
+  }
+}

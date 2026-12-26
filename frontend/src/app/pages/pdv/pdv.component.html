@@ -1,4 +1,9 @@
-<div class="pdv" [class.pdv--flash]="scanFlash()">
+<div
+  class="pdv"
+  [class.pdv--flash]="scanFlash()"
+  [class.pdv--mobile]="pdvMobile()"
+  [class.pdv--pedido]="pdvMobile() && pedidoMobileAberto()"
+>
   <section class="pdv-catalog" aria-label="Catálogo">
     @if (precisaAbrirCaixa()) {
       <div class="pdv-caixa-banner" role="status">
@@ -27,7 +32,7 @@
           (blur)="buscaFocada.set(false)"
           (keyup.enter)="buscarProdutos()"
           autocomplete="off"
-          placeholder="Buscar produto, código de barras ou categoria..."
+          [placeholder]="pdvMobile() ? 'O que o cliente pediu?' : 'Buscar produto, código de barras ou categoria...'"
         />
       </label>
       <button
@@ -39,14 +44,16 @@
         <mat-icon>qr_code_scanner</mat-icon>
         Ler código
       </button>
-      <button type="button" class="pdv-btn pdv-btn--gold" (click)="irParaProdutos()">
+      <button type="button" class="pdv-btn pdv-btn--gold pdv-btn--desktop-only" (click)="irParaProdutos()">
         <mat-icon>add</mat-icon>
         Adicionar produto
       </button>
     </div>
-    <p class="pdv-shortcuts-hint">
-      Pressione <strong>F2</strong> para buscar · <strong>F4</strong> para ler código
-    </p>
+    @if (!pdvMobile()) {
+      <p class="pdv-shortcuts-hint">
+        Pressione <strong>F2</strong> para buscar · <strong>F4</strong> para ler código
+      </p>
+    }
 
     <div class="pdv-filters">
       <div class="pdv-chips" role="tablist" aria-label="Filtros">
@@ -192,12 +199,39 @@
         </button>
       </div>
     }
+
+    @if (pdvMobile() && !pedidoMobileAberto()) {
+      <div class="pdv-mobile-dock">
+        <label class="pdv-mobile-note">
+          <mat-icon>edit_note</mat-icon>
+          <input
+            type="text"
+            [(ngModel)]="observacao"
+            name="obsMobile"
+            placeholder="Anotar o que o cliente falou…"
+            autocomplete="off"
+          />
+        </label>
+        <button type="button" class="pdv-mobile-dock__cart" (click)="abrirPedidoMobile()">
+          <span>
+            {{ totalQuantidade() }} {{ totalQuantidade() === 1 ? 'item' : 'itens' }}
+          </span>
+          <strong>R$ {{ totalACobrar() | number: '1.2-2' }}</strong>
+          <em>Ver pedido</em>
+        </button>
+      </div>
+    }
   </section>
 
   <aside class="pdv-cart" aria-label="Carrinho">
     <header class="pdv-cart__head">
+      @if (pdvMobile()) {
+        <button type="button" class="pdv-icon-btn" (click)="voltarCatalogoMobile()" aria-label="Voltar aos produtos">
+          <mat-icon>arrow_back</mat-icon>
+        </button>
+      }
       <div class="pdv-cart__title">
-        <h2>Carrinho</h2>
+        <h2>{{ pdvMobile() ? 'Pedido' : 'Carrinho' }}</h2>
         @if (totalQuantidade() > 0) {
           <span class="pdv-cart__badge">{{ totalQuantidade() }} {{ totalQuantidade() === 1 ? 'item' : 'itens' }}</span>
         }
@@ -540,7 +574,7 @@
             [(ngModel)]="observacao"
             name="obs"
             rows="2"
-            placeholder="Observação do pedido"
+            placeholder="Ex.: sem gelo, deixar na portaria…"
           ></textarea>
         }
 

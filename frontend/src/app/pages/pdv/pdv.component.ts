@@ -155,6 +155,15 @@ export class PdvComponent implements OnInit, OnDestroy {
   novoClienteTelefone = '';
   private clienteBuscaIdle?: ReturnType<typeof setTimeout>;
   obsAberta = signal(false);
+  /** Layout de celular: catálogo e pedido em telas separadas. */
+  readonly pdvMobile = signal(false);
+  readonly pedidoMobileAberto = signal(false);
+  private mobileMq?: MediaQueryList;
+  private readonly onMobileMq = () => {
+    const mobile = this.mobileMq?.matches ?? false;
+    this.pdvMobile.set(mobile);
+    if (!mobile) this.pedidoMobileAberto.set(false);
+  };
   descontoAberto = signal(false);
   descontoModo = signal<'valor' | 'percent'>('valor');
   descontoValor = signal(0);
@@ -325,6 +334,11 @@ export class PdvComponent implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined' && window.matchMedia) {
+      this.mobileMq = window.matchMedia('(max-width: 900px)');
+      this.onMobileMq();
+      this.mobileMq.addEventListener('change', this.onMobileMq);
+    }
     this.buscarProdutos();
     this.carregarCombos();
     this.carregarInsightsPdv();
@@ -335,6 +349,7 @@ export class PdvComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.mobileMq?.removeEventListener('change', this.onMobileMq);
     this.hidSub?.unsubscribe();
     this.cameraSub?.unsubscribe();
     if (this.barcodeIdle) clearTimeout(this.barcodeIdle);
@@ -342,6 +357,16 @@ export class PdvComponent implements OnInit, OnDestroy {
     if (this.clienteBuscaIdle) clearTimeout(this.clienteBuscaIdle);
     this.hid.stopListening();
     this.scanner.close();
+  }
+
+  abrirPedidoMobile(): void {
+    this.pedidoMobileAberto.set(true);
+    if (this.observacao.trim()) this.obsAberta.set(true);
+  }
+
+  voltarCatalogoMobile(): void {
+    this.pedidoMobileAberto.set(false);
+    queueMicrotask(() => this.buscaInput?.nativeElement.focus());
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -1079,6 +1104,7 @@ export class PdvComponent implements OnInit, OnDestroy {
     this.cartaoModalidade = 'CREDITO';
     this.cartaoBandeira = 'VISA_MASTER';
     this.cartaoNitro = false;
+    this.pedidoMobileAberto.set(false);
   }
 
   /** Total exibido no botão confirmar (carrinho ou pedido pendente). */
