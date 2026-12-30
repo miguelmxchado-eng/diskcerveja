@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Empório Machado · Protótipo de layout</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --ink: #171717;
+        --muted: #667085;
+        --line: #e7e1d7;
+        --cream: #f7f3eb;
+        --gold: #d2a410;
+        --gold-soft: #f4e8bc;
+        --gold-dark: #9a7a00;
+        --black: #090909;
+        --white: #fff;
+        --ok: #1b5e20;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; }
+      body {
+        font-family: Inter, "Segoe UI", sans-serif;
+        background: #e8e1d4;
+        color: var(--ink);
+      }
+
+      button, input, select { font: inherit; }
+      button { cursor: pointer; }
+
+      .studio {
+        min-height: 100%;
+        display: grid;
+        grid-template-rows: auto 1fr;
+      }
+
+      .studio__bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 16px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 12px 16px;
+        background: var(--black);
+        color: #f7f3eb;
+      }
+
+      .studio__bar h1 { margin: 0; font-size: 0.95rem; }
+      .studio__bar p { margin: 2px 0 0; font-size: 0.75rem; color: #c8c2b4; }
+
+      .studio__toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+      .studio__toggles button {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 8px;
+        background: #1c1c1c;
+        color: #f7f3eb;
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+      .studio__toggles button.is-on { background: var(--gold); color: var(--ink); }
+
+      .stage { display: grid; place-items: center; padding: 18px; }
+
+      .device {
+        width: min(1180px, 100%);
+        height: min(780px, calc(100vh - 110px));
+        background: var(--cream);
+        border: 1px solid #d9d0c0;
+        overflow: hidden;
+      }
+
+      .device.is-phone {
+        width: 390px;
+        height: min(800px, calc(100vh - 110px));
+        border-radius: 28px;
+      }
+
+      .app { height: 100%; display: grid; background: var(--cream); }
+
+      .app.atual {
+        grid-template-columns: 220px 1fr;
+        grid-template-rows: 64px 1fr;
+      }
+      .app.atual.is-phone { grid-template-columns: 1fr; }
+      .app.atual .side {
+        grid-row: 1 / span 2;
+        background: var(--black);
+        color: #f7f3eb;
+        padding: 16px 12px;
+        overflow: auto;
+      }
+      .app.atual .brand { font-weight: 800; margin-bottom: 16px; }
+      .app.atual .side small {
+        display: block;
+        margin: 14px 8px 6px;
+        color: #8d877a;
+        font-size: 0.65rem;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .app.atual .side a {
+        display: block;
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: #efe8d8;
+        text-decoration: none;
+        font-size: 0.84rem;
+      }
+      .app.atual .side a.is-on { background: #2a2414; color: var(--gold); }
+      .app.atual .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 18px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+      }
+      .app.atual .top strong { display: block; }
+      .app.atual .top span { color: var(--muted); font-size: 0.75rem; }
+      .app.atual .main { overflow: auto; min-height: 0; }
+
+      .app.novo {
+        grid-template-columns: 76px 1fr;
+        grid-template-rows: 52px 1fr;
+      }
+      .app.novo.is-phone {
+        grid-template-columns: 1fr;
+        grid-template-rows: 48px 1fr 68px;
+      }
+
+      .rail {
+        grid-row: 1 / span 2;
+        background: var(--black);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        padding: 10px 8px;
+      }
+      .rail .mark {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--gold);
+        color: var(--ink);
+        display: grid;
+        place-items: center;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .rail button {
+        width: 56px;
+        min-height: 52px;
+        border: 0;
+        border-radius: 10px;
+        background: transparent;
+        color: #d8d0c0;
+        display: grid;
+        place-items: center;
+        font-size: 0.62rem;
+        font-weight: 700;
+      }
+      .rail button.is-on { background: #2a2414; color: var(--gold); }
+      .rail .spacer { flex: 1; }
+
+      .novo-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        background: var(--white);
+        border-bottom: 1px solid var(--line);
+      }
+      .novo-top h2 { margin: 0; font-size: 1rem; }
+      .novo-top .meta { color: var(--muted); font-size: 0.78rem; }
+      .novo-main { overflow: auto; min-height: 0; }
+
+      .dock {
+        display: none;
+        grid-template-columns: repeat(5, 1fr);
+        background: var(--white);
+        border-top: 1px solid var(--line);
+      }
+      .app.novo.is-phone .dock { display: grid; }
+      .app.novo.is-phone .rail { display: none; }
+      .dock button {
+        border: 0;
+        background: transparent;
+        color: var(--muted);
+        font-size: 0.68rem;
+        font-weight: 700;
+      }
+      .dock button.is-on { color: var(--gold-dark); }
+
+      .page { padding: 16px; }
+      .page h3 { margin: 0 0 4px; font-size: 1.3rem; }
+      .lead { margin: 0 0 14px; color: var(--muted); font-size: 0.86rem; }
+
+      .hero-sale {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        align-items: end;
+        margin-bottom: 14px;
+      }
+      .hero-sale strong {
+        display: block;
+        font-size: 2rem;
+        letter-spacing: -0.04em;
+      }
+      .hero-sale span { color: var(--muted); font-size: 0.82rem; }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .device.is-phone .kpis { grid-template-columns: 1fr; }
+      .kpi {
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 14px;
+      }
+      .kpi span {
+        color: var(--muted);
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+      }
+      .kpi strong { display: block; margin-top: 6px; font-size: 1.15rem; }
+
+      .btn {
+        min-height: 46px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 8px;
+        font-weight: 800;
+      }
+      .btn-gold { background: var(--gold); color: var(--ink); }
+      .btn-dark { background: var(--ink); color: #f7f3eb; }
+      .btn-ghost {
+        background: var(--white);
+        border: 1px solid var(--line);
+        color: var(--ink);
+      }
+
+      .pdv {
+        height: 100%;
+        display: grid;
+        grid-template-columns: 1fr 340px;
+      }
+      .device.is-phone .pdv { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
+      .device.is-phone .pdv.is-sheet { grid-template-rows: 1fr; }
+      .device.is-phone .pdv.is-sheet .catalog,
+      .device.is-phone .pdv.is-sheet .phone-dock { display: none; }
+      .device.is-phone .cart { display: none; }
+      .device.is-phone .pdv.is-sheet .cart { display: flex; }
+
+      .catalog { padding: 12px; overflow: auto; }
+      .search {
+        width: 100%;
+        min-height: 48px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 0 12px;
+        background: var(--white);
+      }
+      .chips { display: flex; gap: 6px; margin: 10px 0; overflow: auto; }
+      .chip {
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 8px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        font-size: 0.78rem;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .chip.is-on { background: var(--gold); border-color: var(--gold); }
+
+      .plist { display: grid; gap: 8px; }
+      .prow {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 10px;
+        align-items: center;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .prow strong { display: block; }
+      .prow small { color: var(--muted); }
+      .plus {
+        width: 42px;
+        height: 42px;
+        border: 0;
+        border-radius: 8px;
+        background: var(--gold);
+        font-weight: 800;
+      }
+
+      .cart {
+        background: var(--white);
+        border-left: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+      }
+      .cart header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px;
+        border-bottom: 1px solid var(--line);
+        font-weight: 800;
+      }
+      .cart .lines { flex: 1; overflow: auto; padding: 8px 12px; }
+      .line {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid #f0ebe3;
+        font-size: 0.88rem;
+      }
+      .qty {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 4px;
+      }
+      .qty button {
+        width: 32px;
+        height: 32px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        background: var(--cream);
+        font-weight: 800;
+      }
+      .note {
+        margin: 8px 12px;
+        min-height: 44px;
+        border: 1px solid #e1c65d;
+        border-radius: 8px;
+        padding: 0 10px;
+        background: #fffdf6;
+      }
+      .pay {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding: 0 12px 8px;
+      }
+      .pay button {
+        min-height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--cream);
+        font-weight: 700;
+        font-size: 0.78rem;
+      }
+      .pay button.is-on { background: var(--gold-soft); border-color: var(--gold); }
+      .tipo {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 0 12px 8px;
+      }
+      .tipo button {
+        min-height: 40px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--white);
+        font-weight: 700;
+      }
+      .tipo button.is-on { background: var(--gold); border-color: var(--gold); }
+      .cart footer { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+      .cart footer .btn { width: 100%; }
+      .total-row {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        font-weight: 800;
+      }
+
+      .phone-dock {
+        display: none;
+        gap: 8px;
+        padding: 8px 12px 10px;
+        background: var(--cream);
+        border-top: 1px solid var(--line);
+      }
+      .device.is-phone .phone-dock { display: grid; }
+
+      .list { display: grid; gap: 8px; }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        text-align: left;
+        width: 100%;
+      }
+      .row small { color: var(--muted); }
+      .badge {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--gold-soft);
+        color: var(--gold-dark);
+        font-size: 0.7rem;
+        font-weight: 800;
+      }
+
+      .more-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .more-grid button {
+        min-height: 68px;
+        border-radius: 10px;
+        background: var(--white);
+        border: 1px solid var(--line);
+        font-weight: 700;
+        text-align: left;
+        padding: 12px;
+      }
+      .more-grid small { display: block; margin-top: 4px; color: var(--muted); font-weight: 500; }
+
+      .empty {
+        padding: 24px 8px;
+        color: var(--muted);
+        text-align: center;
+      }
+
+      .toast {
+        position: absolute;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        background: var(--ink);
+        color: #f7f3eb;
+        padding: 10px 14px;
+        border-radius: 8px;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      .device { position: relative; }
+    </style>
+  </head>
+  <body>
+    <div class="studio">
+      <header class="studio__bar">
+        <div>
+          <h1>Protótipo · layout mais prático</h1>
+          <p>Busque, some itens, anote o recado e confirme. Compare com o menu atual.</p>
+        </div>
+        <div class="studio__toggles">
+          <button type="button" data-mode="atual">Layout atual</button>
+          <button type="button" data-mode="novo" class="is-on">Proposta</button>
+          <button type="button" data-device="desktop" class="is-on">Computador</button>
+          <button type="button" data-device="phone">Celular</button>
+        </div>
+      </header>
+      <div class="stage">
+        <div class="device" id="device"></div>
+      </div>
+    </div>
+
+    <script>
+      const catalogo = [
+        { id: 1, nome: "Heineken 600ml", preco: 8.5, cat: "Cervejas" },
+        { id: 2, nome: "Skol 1L", preco: 6, cat: "Cervejas" },
+        { id: 3, nome: "Coca 2L", preco: 12, cat: "Bebidas" },
+        { id: 4, nome: "Gelo 5kg", preco: 10, cat: "Gelo" },
+        { id: 5, nome: "Carvão 3kg", preco: 14, cat: "Churrasco" },
+        { id: 6, nome: "Combo churrasco", preco: 49.9, cat: "Combos" },
+      ];
+
+      const state = {
+        mode: "novo",
+        device: "desktop",
+        screen: "inicio",
+        q: "",
+        cat: "Todos",
+        cart: [
+          { id: 1, qtd: 2 },
+          { id: 4, qtd: 1 },
+        ],
+        note: "sem gelo, deixar na portaria",
+        pay: "PIX",
+        tipo: "BALCAO",
+        sheet: false,
+        toast: "",
+      };
+
+      const screens = {
+        inicio: "Início",
+        vender: "Vender",
+        pedidos: "Pedidos",
+        caixa: "Caixa",
+        mais: "Mais",
+      };
+
+      const money = (n) =>
+        n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+      function item(id) {
+        return catalogo.find((p) => p.id === id);
+      }
+
+      function cartLines() {
+        return state.cart
+          .map((l) => ({ ...l, ...item(l.id) }))
+          .filter((l) => l.nome);
+      }
+
+      function cartQty() {
+        return state.cart.reduce((a, l) => a + l.qtd, 0);
+      }
+
+      function cartTotal() {
+        return cartLines().reduce((a, l) => a + l.preco * l.qtd, 0);
+      }
+
+      function navButtons() {
+        return Object.entries(screens)
+          .map(([id, label]) => {
+            const on = state.screen === id ? "is-on" : "";
+            return `<button type="button" class="${on}" data-screen="${id}">${label}</button>`;
+          })
+          .join("");
+      }
+
+      function pageInicio() {
+        return `
+          <div class="page">
+            <div class="hero-sale">
+              <div>
+                <span>Vendas de hoje</span>
+                <strong>R$ 1.842,30</strong>
+              </div>
+              <button type="button" class="btn btn-gold" data-screen="vender">Nova venda</button>
+            </div>
+            <div class="kpis">
+              <div class="kpi"><span>Pedidos</span><strong>27</strong></div>
+              <div class="kpi"><span>Em andamento</span><strong>3</strong></div>
+              <div class="kpi"><span>Caixa</span><strong>Aberto</strong></div>
+            </div>
+            <p class="lead">Últimos pedidos</p>
+            <div class="list">
+              <button type="button" class="row" data-screen="pedidos">
+                <div><strong>#2210 · Maria</strong><br><small>Delivery · PIX</small></div>
+                <strong>R$ 64,00</strong>
+              </button>
+              <button type="button" class="row" data-screen="pedidos">
+                <div><strong>#2209 · Balcão</strong><br><small>Cartão</small></div>
+                <strong>R$ 27,00</strong>
+              </button>
+            </div>
+          </div>`;
+      }
+
+      function pageVender() {
+        const cats = ["Todos", "Cervejas", "Gelo", "Combos"];
+        const q = state.q.trim().toLowerCase();
+        const visiveis = catalogo.filter((p) => {
+          const catOk = state.cat === "Todos" || p.cat === state.cat;
+          const qOk = !q || p.nome.toLowerCase().includes(q);
+          return catOk && qOk;
+        });
+        const rows = visiveis
+          .map(
+            (p) => `
+            <div class="prow">
+              <div><strong>${p.nome}</strong><small>${p.cat}</small></div>
+              <strong>${money(p.preco)}</strong>
+              <button type="button" class="plus" data-add="${p.id}">+</button>
+            </div>`,
+          )
+          .join("");
+        const lines = cartLines()
+          .map(
+            (l) => `
+            <div class="line">
+              <div>
+                <strong>${l.nome}</strong>
+                <div class="qty">
+                  <button type="button" data-dec="${l.id}">−</button>
+                  <span>${l.qtd}</span>
+                  <button type="button" data-add="${l.id}">+</button>
+                </div>
+              </div>
+              <strong>${money(l.preco * l.qtd)}</strong>
+            </div>`,
+          )
+          .join("");
+
+        return `
+          <div class="pdv ${state.sheet ? "is-sheet" : ""}">
+            <div class="catalog">
+              <input class="search" data-search value="${state.q.replace(/"/g, "&quot;")}" placeholder="O que o cliente pediu?" />
+              <div class="chips">
+                ${cats
+                  .map(
+                    (c) =>
+                      `<button type="button" class="chip ${state.cat === c ? "is-on" : ""}" data-cat="${c}">${c}</button>`,
+                  )
+                  .join("")}
+              </div>
+              <div class="plist">${rows || `<div class="empty">Nenhum produto com esse nome.</div>`}</div>
+            </div>
+            <aside class="cart">
+              <header>
+                ${state.device === "phone" ? `<button type="button" class="btn btn-ghost" data-sheet="0">Voltar</button>` : ""}
+                Pedido · ${cartQty()} ${cartQty() === 1 ? "item" : "itens"}
+              </header>
+              <div class="lines">${lines || `<div class="empty">Toque num produto para começar.</div>`}</div>
+              <div class="tipo">
+                <button type="button" class="${state.tipo === "BALCAO" ? "is-on" : ""}" data-tipo="BALCAO">Balcão</button>
+                <button type="button" class="${state.tipo === "ENTREGA" ? "is-on" : ""}" data-tipo="ENTREGA">Delivery</button>
+              </div>
+              <input class="note" data-note value="${state.note.replace(/"/g, "&quot;")}" placeholder="Anotar o que o cliente falou…" />
+              <div class="pay">
+                ${["PIX", "Dinheiro", "Cartão"]
+                  .map(
+                    (p) =>
+                      `<button type="button" class="${state.pay === p ? "is-on" : ""}" data-pay="${p}">${p}</button>`,
+                  )
+                  .join("")}
+              </div>
+              <footer>
+                <div class="total-row"><span>Total</span><strong>${money(cartTotal())}</strong></div>
+                <button type="button" class="btn btn-gold" data-confirm>Confirmar venda</button>
+              </footer>
+            </aside>
+            <div class="phone-dock">
+              <input class="note" style="margin:0" data-note value="${state.note.replace(/"/g, "&quot;")}" placeholder="Anotar o que o cliente falou…" />
+              <button type="button" class="btn btn-dark" data-sheet="1">${cartQty()} itens · ${money(cartTotal())} · Ver pedido</button>
+            </div>
+          </div>`;
+      }
+
+      function pagePedidos() {
+        return `
+          <div class="page">
+            <h3>Pedidos de hoje</h3>
+            <p class="lead">Toque para abrir. Os de delivery aparecem primeiro.</p>
+            <div class="list">
+              <div class="row"><div><strong>#2210 · Maria</strong><br><small>Rua 3, 120 · PIX</small><div class="badge">Saiu para entrega</div></div><strong>R$ 64,00</strong></div>
+              <div class="row"><div><strong>#2209 · Balcão</strong><br><small>Cartão</small><div class="badge">Entregue</div></div><strong>R$ 27,00</strong></div>
+              <div class="row"><div><strong>#2208 · João</strong><br><small>Dinheiro · troco R$ 10</small><div class="badge">Preparando</div></div><strong>R$ 41,50</strong></div>
+            </div>
+          </div>`;
+      }
+
+      function pageCaixa() {
+        return `
+          <div class="page">
+            <h3>Caixa aberto</h3>
+            <p class="lead">O que entrou hoje e as duas ações do caixa.</p>
+            <div class="kpis">
+              <div class="kpi"><span>Saldo previsto</span><strong>R$ 2.110,00</strong></div>
+              <div class="kpi"><span>Dinheiro</span><strong>R$ 640,00</strong></div>
+              <div class="kpi"><span>PIX</span><strong>R$ 980,00</strong></div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ghost">Sangria</button>
+              <button type="button" class="btn btn-gold">Fechar caixa</button>
+            </div>
+          </div>`;
+      }
+
+      function pageMais() {
+        return `
+          <div class="page">
+            <h3>Mais</h3>
+            <p class="lead">Cadastros e consultas fora da venda.</p>
+            <div class="more-grid">
+              <button type="button">Clientes<small>Nome e telefone</small></button>
+              <button type="button">Produtos<small>Preço e estoque</small></button>
+              <button type="button">Estoque<small>Entrada e falta</small></button>
+              <button type="button">Entregas<small>Rotas do dia</small></button>
+              <button type="button">Contas<small>Pagar e receber</small></button>
+              <button type="button">Ajustes<small>Caixa e loja</small></button>
+            </div>
+          </div>`;
+      }
+
+      function content() {
+        if (state.screen === "inicio") return pageInicio();
+        if (state.screen === "vender") return pageVender();
+        if (state.screen === "pedidos") return pagePedidos();
+        if (state.screen === "caixa") return pageCaixa();
+        return pageMais();
+      }
+
+      function renderAtual() {
+        const phone = state.device === "phone";
+        return `
+          <div class="app atual ${phone ? "is-phone" : ""}">
+            ${
+              phone
+                ? ""
+                : `<aside class="side">
+                    <div class="brand">Empório Machado</div>
+                    <a href="#" class="${state.screen === "inicio" ? "is-on" : ""}" data-screen="inicio">Início</a>
+                    <a href="#">Anotações</a>
+                    <small>Vender</small>
+                    <a href="#" class="${state.screen === "vender" ? "is-on" : ""}" data-screen="vender">PDV</a>
+                    <a href="#" data-screen="pedidos">Histórico</a>
+                    <a href="#">Mais vendidos</a>
+                    <a href="#">Clientes</a>
+                    <small>Estoque</small>
+                    <a href="#">Produtos</a>
+                    <a href="#">Movimentar</a>
+                    <small>Financeiro</small>
+                    <a href="#" data-screen="caixa">Caixa</a>
+                    <a href="#">Contas</a>
+                    <small>Entrega</small>
+                    <a href="#">Rotas</a>
+                    <a href="#">Zonas / frete</a>
+                    <small>Admin</small>
+                    <a href="#">Equipe</a>
+                    <a href="#">Ajustes</a>
+                  </aside>`
+            }
+            <div class="top">
+              <div>
+                <strong>${state.screen === "vender" ? "PDV" : screens[state.screen]}</strong>
+                <span>Título repetido no topo e na página</span>
+              </div>
+              <span>Admin</span>
+            </div>
+            <div class="main">${content()}</div>
+          </div>`;
+      }
+
+      function renderNovo() {
+        const phone = state.device === "phone";
+        return `
+          <div class="app novo ${phone ? "is-phone" : ""}">
+            <aside class="rail">
+              <div class="mark">EM</div>
+              ${navButtons()}
+              <div class="spacer"></div>
+              <button type="button">A</button>
+            </aside>
+            <div class="novo-top">
+              <h2>${screens[state.screen]}</h2>
+              <div class="meta">Caixa aberto · segunda</div>
+            </div>
+            <div class="novo-main">${content()}</div>
+            <nav class="dock">${navButtons()}</nav>
+          </div>`;
+      }
+
+      function render() {
+        const device = document.getElementById("device");
+        const active = document.activeElement;
+        const keepSearch = active && active.matches("[data-search]");
+        const keepNote = active && active.matches("[data-note]");
+        device.classList.toggle("is-phone", state.device === "phone");
+        device.innerHTML =
+          (state.mode === "atual" ? renderAtual() : renderNovo()) +
+          (state.toast ? `<div class="toast">${state.toast}</div>` : "");
+        document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("is-on", b.dataset.mode === state.mode));
+        document.querySelectorAll("[data-device]").forEach((b) => b.classList.toggle("is-on", b.dataset.device === state.device));
+        if (keepSearch) device.querySelector("[data-search]")?.focus();
+        if (keepNote) device.querySelector("[data-note]")?.focus();
+      }
+
+      function add(id) {
+        const line = state.cart.find((l) => l.id === id);
+        if (line) line.qtd += 1;
+        else state.cart.push({ id, qtd: 1 });
+      }
+
+      function dec(id) {
+        const line = state.cart.find((l) => l.id === id);
+        if (!line) return;
+        line.qtd -= 1;
+        if (line.qtd <= 0) state.cart = state.cart.filter((l) => l.id !== id);
+      }
+
+      document.body.addEventListener("click", (ev) => {
+        const t = ev.target.closest("[data-mode],[data-device],[data-screen],[data-add],[data-dec],[data-cat],[data-pay],[data-tipo],[data-sheet],[data-confirm]");
+        if (!t) return;
+        if (t.dataset.mode) state.mode = t.dataset.mode;
+        if (t.dataset.device) {
+          state.device = t.dataset.device;
+          state.sheet = false;
+        }
+        if (t.dataset.screen) {
+          state.screen = t.dataset.screen;
+          state.sheet = false;
+        }
+        if (t.dataset.add) add(Number(t.dataset.add));
+        if (t.dataset.dec) dec(Number(t.dataset.dec));
+        if (t.dataset.cat) state.cat = t.dataset.cat;
+        if (t.dataset.pay) state.pay = t.dataset.pay;
+        if (t.dataset.tipo) state.tipo = t.dataset.tipo;
+        if (t.dataset.sheet) state.sheet = t.dataset.sheet === "1";
+        if (t.hasAttribute("data-confirm")) {
+          state.toast = `Venda confirmada · ${money(cartTotal())} · ${state.pay}`;
+          state.cart = [];
+          state.note = "";
+          state.sheet = false;
+          setTimeout(() => {
+            state.toast = "";
+            render();
+          }, 1800);
+        }
+        render();
+      });
+
+      document.body.addEventListener("input", (ev) => {
+        if (ev.target.matches("[data-search]")) {
+          state.q = ev.target.value;
+          render();
+        }
+        if (ev.target.matches("[data-note]")) {
+          state.note = ev.target.value;
+        }
+      });
+
+      render();
+    </script>
+  </body>
+</html>
